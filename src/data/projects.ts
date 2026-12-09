@@ -1,0 +1,326 @@
+export interface ProjectStep {
+  title: string;
+  body: string;
+  code?: string;
+}
+
+export interface Project {
+  slug: string;
+  title: string;
+  emoji: string;
+  level: string;
+  hours: string;
+  summary: string;
+  inspiration: { name: string; url: string; stars: string; note: string };
+  skills: string[];
+  steps: ProjectStep[];
+}
+
+export const projects: Project[] = [
+  {
+    slug: "galaxy-generator",
+    title: "کهکشان‌ساز ذرات",
+    emoji: "🌌",
+    level: "متوسط",
+    hours: "۲-۳ ساعت",
+    summary:
+      "معروف‌ترین پروژه آموزشی Three.js دنیا: کهکشان مارپیچی با ۱۰۰ هزار ذره که با اسلایدرها شکلش را عوض می‌کنی. اثر درسی از Three.js Journey که در گیتهاب صدها نسخه بازسازی‌شده دارد.",
+    inspiration: {
+      name: "AxiomeCG/awesome-threejs",
+      url: "https://github.com/AxiomeCG/awesome-threejs",
+      stars: "۱k+ ⭐",
+      note: "لیست awesome رسمی پروژه‌ها و منابع Three.js در گیتهاب — کهکشان‌ساز و صدها دمو دیگر اینجا فهرست شده‌اند.",
+    },
+    skills: ["BufferGeometry", "Particles", "MathUtils", "GUI"],
+    steps: [
+      {
+        title: "گام ۱ — اسکلت پروژه",
+        body: "پروژه Vite را می‌سازی و اسکلت استاندارد (scene، camera، renderer، controls) را راه می‌اندازی. برای راحتی، از یک پس‌زمینه تیره استفاده کن تا ذرات بدرخشند.",
+        code: `import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#1a1025");
+
+const camera = new THREE.PerspectiveCamera(
+  75, window.innerWidth / window.innerHeight, 0.1, 100
+);
+camera.position.set(3, 3, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;`,
+      },
+      {
+        title: "گام ۲ — ساخت هندسه ذرات",
+        body: "به‌جای یک هندسه آماده، BufferGeometry می‌سازیم و برای هر ذره یک موقعیت حساب می‌کنیم. منطق کهکشان: هر ذره در یک شعاع از مرکز، با انحراف زاویه‌ای که بازوهای مارپیچی را می‌سازد.",
+        code: `const parameters = {
+  count: 100000,
+  size: 0.01,
+  radius: 5,
+  branches: 3,        // تعداد بازوهای مارپیچی
+  spin: 1,            // پیچش بازوها
+  randomness: 0.2,
+};
+
+const generateGalaxy = () => {
+  const positions = new Float32Array(parameters.count * 3);
+  const colors = new Float32Array(parameters.count * 3);
+
+  const colorInside = new THREE.Color("#ff6030");
+  const colorOutside = new THREE.Color("#1b3984");
+
+  for (let i = 0; i < parameters.count; i++) {
+    const i3 = i * 3;
+    // شعاع این ذره از مرکز کهکشان
+    const radius = Math.random() * parameters.radius;
+    // کدام بازو + زاویه دوران در آن بازو
+    const branchAngle =
+      ((i % parameters.branches) / parameters.branches) * Math.PI * 2;
+    const spinAngle = radius * parameters.spin;
+
+    // پراکندگی تصادفی — قلب زیبایی کهکشان
+    const random = () =>
+      Math.pow(Math.random(), 3) *
+      (Math.random() < 0.5 ? 1 : -1) *
+      parameters.randomness *
+      radius;
+
+    positions[i3]     = Math.cos(branchAngle + spinAngle) * radius + random();
+    positions[i3 + 1] = random();
+    positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + random();
+
+    // رنگ گرادیانی: مرکز گرم، حاشیه سرد
+    const mixed = colorInside.clone().lerp(colorOutside, radius / parameters.radius);
+    colors[i3] = mixed.r; colors[i3 + 1] = mixed.g; colors[i3 + 2] = mixed.b;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return geometry;
+};`,
+      },
+      {
+        title: "گام ۳ — متریال و Points",
+        body: "با PointsMaterial اشیاء را می‌کشیم. نکته مهم: additivity باعث می‌شود ذرات روی هم نور بدهند و قلب کهکشان به‌طور طبیعی بدرخشد.",
+        code: `const material = new THREE.PointsMaterial({
+  size: parameters.size,
+  sizeAttenuation: true,
+  depthWrite: false,   // چون ذرات ترتیب عمق ندارند
+  blending: THREE.AdditiveBlending, // نور روی هم انباشته می‌شود
+  vertexColors: true,
+});
+
+let points = new THREE.Points(generateGalaxy(), material);
+scene.add(points);`,
+      },
+      {
+        title: "گام ۴ — چرخش کهکشان در حلقه انیمیشن",
+        body: "کهکشان را آرام بچرخان تا زنده شود. حتماً با delta ضرب کن تا روی هر دستگاهی سرعت یکسان باشد.",
+        code: `const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  points.rotation.y += delta * 0.05;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();`,
+      },
+      {
+        title: "گام ۵ — پارامترهای زنده با GUI",
+        body: "با lil-gui اسلایدر بگذار و کهکشان را زنده بازسازی کن — همان چیزی که این پروژه را از یک دمو به یک ابزار تبدیل می‌کند.",
+        code: `import GUI from "lil-gui";
+const gui = new GUI();
+
+const regenerate = () => {
+  points.geometry.dispose();
+  material.dispose();
+  scene.remove(points);
+  points = new THREE.Points(generateGalaxy(), material);
+  scene.add(points);
+};
+
+gui.add(parameters, "count", 1000, 200000, 1000).onFinishChange(regenerate);
+gui.add(parameters, "size", 0.001, 0.05).onFinishChange(regenerate);
+gui.add(parameters, "radius", 1, 12).onFinishChange(regenerate);
+gui.add(parameters, "branches", 2, 10, 1).onFinishChange(regenerate);
+gui.add(parameters, "spin", -3, 3).onFinishChange(regenerate);`,
+      },
+      {
+        title: "گام ۶ — چالش‌های ادامه مسیر",
+        body: "برای حرفه‌ای شدن: (۱) انیمیشن داخل شیدر با uTime تا هر ذره مستقل بچرخد؛ (۲) texture دایره‌ای برای ذرات به‌جای مربع؛ (۳) حالت‌های مارپیچی و حلقه‌ای. نسخه‌های شیدری این پروژه در awesome-threejs هست — بعد از بازسازی، ریپوها را مقایسه کن.",
+      },
+    ],
+  },
+  {
+    slug: "earth-3d",
+    title: "زمین سه‌بعدی با جوّ و ابر",
+    emoji: "🌍",
+    level: "متوسط",
+    hours: "۳-۴ ساعت",
+    summary:
+      "کره زمین با تکسچرهای واقعی ناسا، لایه ابر متحرک، جوّ نورانی با شیدر، و شب-روز. پایه ده‌ها پروژه داشبورد و وب‌سایت.",
+    inspiration: {
+      name: "AxiomeCG/awesome-threejs",
+      url: "https://github.com/AxiomeCG/awesome-threejs",
+      stars: "۱k+ ⭐",
+      note: "در بخش WebGL globe و earth پروژه‌های متعددی فهرست شده؛ این آموزش الگوی مشترک همه را آموزش می‌دهد.",
+    },
+    skills: ["Textures", "Shaders", "Atmosphere", "Space math"],
+    steps: [
+      {
+        title: "گام ۱ — دریافت تکسچرها",
+        body: "چهار تکسچر لازم داری: map رنگ زمین، bump/normal برای کوه‌ها، مشخصات ابر، و رنگ شب (lights). منابع رایگان: threejs.org/examples/textures/planets و سرویس NASA Blue Marble. همه را در پوشه public/textures بگذار.",
+      },
+      {
+        title: "گام ۲ — کره زمین",
+        body: "SphereGeometry با تکسچر رنگ. رزولوشن ۶۴×۶۴ برای یک زمین منفرد مناسب است.",
+        code: `const earthGeometry = new THREE.SphereGeometry(1, 64, 64);
+const loader = new THREE.TextureLoader();
+
+const earthMaterial = new THREE.MeshStandardMaterial({
+  map: loader.load("/textures/earth_day.jpg"),
+  bumpMap: loader.load("/textures/earth_bump.jpg"),
+  bumpScale: 0.04,
+  roughnessMap: loader.load("/textures/earth_roughness.jpg"),
+  metalness: 0.1,
+});
+const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+scene.add(earth);`,
+      },
+      {
+        title: "گام ۳ — لایه ابر و جوّ",
+        body: "ابر: یک کره کمی بزرگ‌تر با تکسچر ابر و شفافیت. جوّ: کره بازتر با ShaderMaterial که در لبه‌ها می‌درخشد (fresnel effect). این افکت ساده، تفاوت خیره‌کننده ایجاد می‌کند.",
+        code: `// ابر — کره شفاف کمی بزرگ‌تر
+const clouds = new THREE.Mesh(
+  new THREE.SphereGeometry(1.01, 64, 64),
+  new THREE.MeshStandardMaterial({
+    alphaMap: loader.load("/textures/clouds_alpha.jpg"),
+    transparent: true,
+    opacity: 0.7,
+  })
+);
+scene.add(clouds);
+
+// جوّ — fresnel shader
+const atmosphereMaterial = new THREE.ShaderMaterial({
+  vertexShader: \`
+    varying vec3 vNormal;
+    void main() {
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  \`,
+  fragmentShader: \`
+    varying vec3 vNormal;
+    void main() {
+      float intensity = pow(0.7 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.0);
+      gl_FragColor = vec4(0.3, 0.6, 1.0, 1.0) * intensity;
+    }
+  \`,
+  blending: THREE.AdditiveBlending,
+  side: THREE.BackSide, // از داخل بکش
+  transparent: true,
+});
+const atmosphere = new THREE.Mesh(
+  new THREE.SphereGeometry(1.12, 64, 64),
+  atmosphereMaterial
+);
+scene.add(atmosphere);`,
+      },
+      {
+        title: "گام ۴ — نور خورشید و شب",
+        body: "یک DirectionalLight به‌عنوان خورشید. برای چهره شب، تکسچر city lights را روی متریال emissiveMap بگذار تا شهرها در تاریکی بدرخشند.",
+        code: `const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(5, 2, 3);
+scene.add(sun);
+
+// شب‌ها با lamp های شهرها
+earthMaterial.emissiveMap = loader.load("/textures/earth_lights.jpg");
+earthMaterial.emissive = new THREE.Color(0xffcc66);
+earthMaterial.emissiveIntensity = 0.8;`,
+      },
+      {
+        title: "گام ۵ — چرخش سیاره‌ای",
+        body: "زمین هر شبانه‌روز یک دور کامل می‌چرخد؛ ابرها کمی سریع‌تر (باد). با delta این را فیزیکی نگه دار.",
+        code: `const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  earth.rotation.y  += delta * 0.05;
+  clouds.rotation.y += delta * 0.06; // ابر کمی سریع‌تر
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();`,
+      },
+      {
+        title: "گام ۶ — بعدش چه",
+        body: "پیشنهاد ادامه: ستاره‌های پس‌زمینه با Points، ماه در مدار، یا نشان دادن مختصات شهرها با raycasting روی کره (تبدیل lat/lon به xyz). همین مختصات پایه پروژه‌های tracking ماهواره است.",
+      },
+    ],
+  },
+  {
+    slug: "solar-system",
+    title: "سیستم خورشیدی تعاملی",
+    emoji: "🪐",
+    level: "متوسط",
+    hours: "۴-۵ ساعت",
+    summary:
+      "خورشید، ۸ سیاره با مدار واقع‌گرایانه نسبی، حلقه زحل، ماه و کلیک روی هر سیاره برای دوربین سینمایی. پروژه جامع سلسله‌مراتب و انیمیشن.",
+    inspiration: {
+      name: "AxiomeCG/awesome-threejs",
+      url: "https://github.com/AxiomeCG/awesome-threejs",
+      stars: "۱k+ ⭐",
+      note: "پروژه‌های solar-system در لیست awesome فراوان‌اند؛ این نسخه با سلسله‌مراتب درست Group پیاده می‌شود.",
+    },
+    skills: ["Group hierarchy", "Orbits", "Raycasting", "Camera animation"],
+    steps: [
+      {
+        title: "گام ۱ — ساختار داده سیاره‌ها",
+        body: "اول داده را طراحی کن، بعد کد را. فاصله‌ها و سرعت‌ها را نسبی نگه دار (واقعی‌اش صحنه را خالی می‌کند!).",
+        code: `const planetsData = [
+  { name: "عطارد", radius: 0.38, orbit: 3,  speed: 4.15, color: 0x9ca3af },
+  { name: "زهره",   radius: 0.95, orbit: 4.2, speed: 1.62, color: 0xe8b04b },
+  { name: "زمین",   radius: 1,    orbit: 5.5, speed: 1,    color: 0x3b82f6, hasMoon: true },
+  { name: "مریخ",   radius: 0.53, orbit: 6.8, speed: 0.53, color: 0xef4444 },
+  { name: "مشتری",  radius: 3.5,  orbit: 9,  speed: 0.084, color: 0xd9a066 },
+  { name: "زحل",    radius: 3,   orbit: 12, speed: 0.034, color: 0xe6d5a8, hasRing: true },
+];`,
+      },
+      {
+        title: "گام ۲ — ساخت سیاره با Group مداری",
+        body: "راز مدار درست: یک OrbitGroup خالی در مرکز که می‌چرخد، و سیاره داخلش در فاصله orbit قرار می‌گیرد. چرخش گروه = حرکت مداری سیاره.",
+        code: `const solarSystem = new THREE.Group();
+scene.add(solarSystem);
+
+function createPlanet(data) {
+  const orbitGroup = new THREE.Group(); // این می‌چرخد
+
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(data.radius, 32, 32),
+    new THREE.MeshStandardMaterial({ color: data.color, roughness: 0.8 })
+  );
+  planet.position.x = data.orbit; // فاصله از خورشید
+  orbitGroup.add(planet);
+  solarSystem.add(orbitGroup);
+
+  // خط مدار — حلقه‌ای از نقاط
+  const orbitLine = new THREE.Mesh(
+    new THREE.RingGeometry(data.orbit - 0.02, data.orbit + 0.02, 128),
+    new THREE.MeshBasicMaterial({
+      color: 0x444466, side: THREE.DoubleSide, transparent: true, opacity: 0.4,
+    })
+  );
+  orbitLine.rotation.x = Math.PI / 2;
+  solarSystem.add(orbitLine);
+
+  return { orbitGroup, planet, data };
+}`,
