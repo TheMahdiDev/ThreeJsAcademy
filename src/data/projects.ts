@@ -324,3 +324,87 @@ function createPlanet(data) {
 
   return { orbitGroup, planet, data };
 }`,
+      },
+      {
+        title: "گام ۳ — حلقه زحل و ماه زمین",
+        body: "حلقه زحل: RingGeometry با متریال تکسچردار و چرخش. ماه زمین: یک Group فرزند دیگر داخل orbitGroup زمین.",
+        code: `if (data.hasRing) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(data.radius * 1.4, data.radius * 2.2, 64),
+    new THREE.MeshStandardMaterial({ color: 0xc9b287, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = Math.PI / 2 - 0.3; // کمی مایل
+  planet.add(ring);
+}
+
+if (data.hasMoon) {
+  const moonPivot = new THREE.Group();
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.27, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xcccccc })
+  );
+  moon.position.x = 1.6;
+  moonPivot.add(moon);
+  planet.add(moonPivot); // ماه دور زمین می‌گردد
+  planet.userData.moonPivot = moonPivot;
+}`,
+      },
+      {
+        title: "گام ۴ — خورشید درخشان",
+        body: "خورشید نه MeshStandard است نه سایه‌پذیر: متریال emissive یا Basic + نورهای PointLight و Ambient برای روشن کردن سیاره‌ها.",
+        code: `const sun = new THREE.Mesh(
+  new THREE.SphereGeometry(2, 64, 64),
+  new THREE.MeshBasicMaterial({ color: 0xffcc33 })
+);
+solarSystem.add(sun);
+
+const sunlight = new THREE.PointLight(0xffffff, 200, 0, 2); // واحد فیزیکی
+scene.add(sunlight);
+scene.add(new THREE.AmbientLight(0xffffff, 0.15));
+
+// درخشش خورشید با ذرات یا Bloom (فصل postprocessing)`,
+      },
+      {
+        title: "گام ۵ — حلقه انیمیشن با زمان نسبی",
+        body: "سرعت هر سیاره بر اساس speed واقعی نسبی‌اش. timeScale برای کنترل سرعت کل زمان بازی.",
+        code: `let timeScale = 1; // با GUI تغییرش بده
+const elapsed = () => clock.getElapsedTime() * timeScale;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = elapsed();
+
+  planets.forEach(({ orbitGroup, planet, data }) => {
+    // مدار: چرخش گروه با سرعت نسبی
+    orbitGroup.rotation.y = t * data.speed * 0.2;
+    // چرخش به دور خود
+    planet.rotation.y += 0.01 * data.speed;
+    if (planet.userData.moonPivot)
+      planet.userData.moonPivot.rotation.y = t * 2;
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();`,
+      },
+      {
+        title: "گام ۶ — کلیک روی سیاره + دوربین سینمایی",
+        body: "با raycaster سیاره کلیک‌شده را پیدا کن و دوربین را با lerp به سمتش بفرست. همین تعامل، پروژه را به اپلیکیشن آموزشی تبدیل می‌کند.",
+        code: `window.addEventListener("click", (e) => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(
+    planets.map((p) => p.planet)
+  );
+  if (hits.length) focusPlanet(hits[0].object);
+});
+
+function focusPlanet(planet) {
+  target = planet; // در حلقه: camera.position.lerp(کنار سیاره، 0.05)
+}`,
+      },
+    ],
+  },
+];
