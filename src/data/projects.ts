@@ -1,4 +1,11 @@
-import { projectsExtra } from "./projects-extra";
+import { projectGalaxy } from "./project-galaxy";
+import { projectEarth } from "./project-earth";
+import { projectSolar } from "./project-solar";
+import { projectRacing } from "./project-racing";
+import { projectConfigurator } from "./project-configurator";
+import { projectVisualizer } from "./project-visualizer";
+import { projectPortfolio } from "./project-portfolio";
+import { projectMorph } from "./project-morph";
 
 export interface ProjectStep {
   title: string;
@@ -19,147 +26,12 @@ export interface Project {
 }
 
 export const projects: Project[] = [
-  {
-    slug: "galaxy-generator",
-    title: "کهکشان‌ساز ذرات",
-    emoji: "🌌",
-    level: "متوسط",
-    hours: "۲-۳ ساعت",
-    summary:
-      "معروف‌ترین پروژه آموزشی Three.js دنیا: کهکشان مارپیچی با ۱۰۰ هزار ذره که با اسلایدرها شکلش را عوض می‌کنی. اثر درسی از Three.js Journey که در گیتهاب صدها نسخه بازسازی‌شده دارد.",
-    inspiration: {
-      name: "AxiomeCG/awesome-threejs",
-      url: "https://github.com/AxiomeCG/awesome-threejs",
-      stars: "۱k+ ⭐",
-      note: "لیست awesome رسمی پروژه‌ها و منابع Three.js در گیتهاب — کهکشان‌ساز و صدها دمو دیگر اینجا فهرست شده‌اند.",
-    },
-    skills: ["BufferGeometry", "Particles", "MathUtils", "GUI"],
-    steps: [
-      {
-        title: "گام ۱ — اسکلت پروژه",
-        body: "پروژه Vite را می‌سازی و اسکلت استاندارد (scene، camera، renderer، controls) را راه می‌اندازی. برای راحتی، از یک پس‌زمینه تیره استفاده کن تا ذرات بدرخشند.",
-        code: `import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color("#1a1025");
-
-const camera = new THREE.PerspectiveCamera(
-  75, window.innerWidth / window.innerHeight, 0.1, 100
-);
-camera.position.set(3, 3, 5);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-document.body.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;`,
-      },
-      {
-        title: "گام ۲ — ساخت هندسه ذرات",
-        body: "به‌جای یک هندسه آماده، BufferGeometry می‌سازیم و برای هر ذره یک موقعیت حساب می‌کنیم. منطق کهکشان: هر ذره در یک شعاع از مرکز، با انحراف زاویه‌ای که بازوهای مارپیچی را می‌سازد.",
-        code: `const parameters = {
-  count: 100000,
-  size: 0.01,
-  radius: 5,
-  branches: 3,        // تعداد بازوهای مارپیچی
-  spin: 1,            // پیچش بازوها
-  randomness: 0.2,
-};
-
-const generateGalaxy = () => {
-  const positions = new Float32Array(parameters.count * 3);
-  const colors = new Float32Array(parameters.count * 3);
-
-  const colorInside = new THREE.Color("#ff6030");
-  const colorOutside = new THREE.Color("#1b3984");
-
-  for (let i = 0; i < parameters.count; i++) {
-    const i3 = i * 3;
-    // شعاع این ذره از مرکز کهکشان
-    const radius = Math.random() * parameters.radius;
-    // کدام بازو + زاویه دوران در آن بازو
-    const branchAngle =
-      ((i % parameters.branches) / parameters.branches) * Math.PI * 2;
-    const spinAngle = radius * parameters.spin;
-
-    // پراکندگی تصادفی — قلب زیبایی کهکشان
-    const random = () =>
-      Math.pow(Math.random(), 3) *
-      (Math.random() < 0.5 ? 1 : -1) *
-      parameters.randomness *
-      radius;
-
-    positions[i3]     = Math.cos(branchAngle + spinAngle) * radius + random();
-    positions[i3 + 1] = random();
-    positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + random();
-
-    // رنگ گرادیانی: مرکز گرم، حاشیه سرد
-    const mixed = colorInside.clone().lerp(colorOutside, radius / parameters.radius);
-    colors[i3] = mixed.r; colors[i3 + 1] = mixed.g; colors[i3 + 2] = mixed.b;
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  return geometry;
-};`,
-      },
-      {
-        title: "گام ۳ — متریال و Points",
-        body: "با PointsMaterial اشیاء را می‌کشیم. نکته مهم: additivity باعث می‌شود ذرات روی هم نور بدهند و قلب کهکشان به‌طور طبیعی بدرخشد.",
-        code: `const material = new THREE.PointsMaterial({
-  size: parameters.size,
-  sizeAttenuation: true,
-  depthWrite: false,   // چون ذرات ترتیب عمق ندارند
-  blending: THREE.AdditiveBlending, // نور روی هم انباشته می‌شود
-  vertexColors: true,
-});
-
-let points = new THREE.Points(generateGalaxy(), material);
-scene.add(points);`,
-      },
-      {
-        title: "گام ۴ — چرخش کهکشان در حلقه انیمیشن",
-        body: "کهکشان را آرام بچرخان تا زنده شود. حتماً با delta ضرب کن تا روی هر دستگاهی سرعت یکسان باشد.",
-        code: `const clock = new THREE.Clock();
-
-function animate() {
-  requestAnimationFrame(animate);
-  const delta = clock.getDelta();
-  points.rotation.y += delta * 0.05;
-  controls.update();
-  renderer.render(scene, camera);
-}
-animate();`,
-      },
-      {
-        title: "گام ۵ — پارامترهای زنده با GUI",
-        body: "با lil-gui اسلایدر بگذار و کهکشان را زنده بازسازی کن — همان چیزی که این پروژه را از یک دمو به یک ابزار تبدیل می‌کند.",
-        code: `import GUI from "lil-gui";
-const gui = new GUI();
-
-const regenerate = () => {
-  points.geometry.dispose();
-  material.dispose();
-  scene.remove(points);
-  points = new THREE.Points(generateGalaxy(), material);
-  scene.add(points);
-};
-
-gui.add(parameters, "count", 1000, 200000, 1000).onFinishChange(regenerate);
-gui.add(parameters, "size", 0.001, 0.05).onFinishChange(regenerate);
-gui.add(parameters, "radius", 1, 12).onFinishChange(regenerate);
-gui.add(parameters, "branches", 2, 10, 1).onFinishChange(regenerate);
-gui.add(parameters, "spin", -3, 3).onFinishChange(regenerate);`,
-      },
-      {
-        title: "گام ۶ — چالش‌های ادامه مسیر",
-        body: "برای حرفه‌ای شدن: (۱) انیمیشن داخل شیدر با uTime تا هر ذره مستقل بچرخد؛ (۲) texture دایره‌ای برای ذرات به‌جای مربع؛ (۳) حالت‌های مارپیچی و حلقه‌ای. نسخه‌های شیدری این پروژه در awesome-threejs هست — بعد از بازسازی، ریپوها را مقایسه کن.",
-      },
-    ],
-  },
-  ...projectsExtra,
+  projectGalaxy,
+  projectEarth,
+  projectSolar,
+  projectRacing,
+  projectConfigurator,
+  projectVisualizer,
+  projectPortfolio,
+  projectMorph,
 ];
