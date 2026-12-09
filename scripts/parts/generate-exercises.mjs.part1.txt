@@ -1,0 +1,563 @@
+/**
+ * Generates thousands of Persian step-by-step Three.js exercises.
+ * Each exercise: title, description, concrete steps, starter code, solution code, hints.
+ * Output: public/data/exercises.json
+ */
+import { writeFileSync, mkdirSync } from "fs";
+
+function mulberry32(seed) {
+  return function () {
+    let t = (seed += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = mulberry32(2024);
+const randInt = (min, max) => min + Math.floor(rnd() * (max - min + 1));
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+
+const COLORS = ["0x8b5cf6", "0x3b82f6", "0x22c55e", "0xef4444", "0xf59e0b", "0x06b6d4", "0xec4899", "0x84cc16"];
+const NAMES = { "0x8b5cf6": "بنفش", "0x3b82f6": "آبی", "0x22c55e": "سبز", "0xef4444": "قرمز", "0xf59e0b": "نارنجی", "0x06b6d4": "فیروزه‌ای", "0xec4899": "صورتی", "0x84cc16": "لیمویی" };
+
+let nextId = 1;
+function makeExercise(topic, difficulty, title, description, steps, starter, solution, hints) {
+  return { id: nextId++, topic, difficulty, title, description, steps, starterCode: starter, solutionCode: solution, hints };
+}
+
+const BASE = `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);`;
+
+const LOOP = (extra = "") => `function animate() {
+  requestAnimationFrame(animate);
+  ${extra}renderer.render(scene, camera);
+}
+animate();`;
+
+/* ---------- template generators ---------- */
+
+function objTransformEx() {
+  const w = randInt(1, 3), h = randInt(1, 4), d = randInt(1, 3);
+  const x = randInt(-3, 3), y = randInt(-2, 2), z = randInt(-2, 2);
+  const deg = pick([30, 45, 60, 90, 120, 180]);
+  const c = pick(COLORS);
+  return makeExercise(
+    "اشیاء و ترنسفورم",
+    randInt(1, 2),
+    `مکعب ${w}×${h}×${d} در موقعیت (${x}, ${y}, ${z})`,
+    `یک مکعب با ابعاد ${w}×${h}×${d} بساز، آن را در نقطه (${x}, ${y}, ${z}) بگذار، حول محور Y به اندازه ${deg} درجه بچرخان و با رنگ ${NAMES[c]} رندر کن.`,
+    [
+      "پروژه را با اسکلت استاندارد Scene/Camera/Renderer راه بینداز.",
+      `BoxGeometry با پارامترهای (${w}, ${h}, ${d}) بساز.`,
+      `MeshStandardMaterial با رنگ ${c} بساز.`,
+      `مکعب را در position.set(${x}, ${y}, ${z}) قرار بده.`,
+      `چرخش حول Y: از THREE.MathUtils.degToRad(${deg}) برای تبدیل استفاده کن.`,
+      "mesh را به scene اضافه کن و حلقه رندر را اجرا کن.",
+    ],
+    BASE,
+    `${BASE}
+
+const geometry = new THREE.BoxGeometry(${w}, ${h}, ${d});
+const material = new THREE.MeshStandardMaterial({ color: ${c} });
+const cube = new THREE.Mesh(geometry, material);
+cube.position.set(${x}, ${y}, ${z});
+cube.rotation.y = THREE.MathUtils.degToRad(${deg});
+scene.add(cube);
+
+${LOOP()}`,
+    ["برای تبدیل درجه به رادیان همیشه از MathUtils.degToRad استفاده کن.", "MeshStandardMaterial بدون نور تیره دیده می‌شود؛ یک نور اضافه کن یا موقتاً از MeshBasicMaterial استفاده کن."]
+  );
+}
+
+function vectorEx() {
+  const ax = randInt(-6, 6), ay = randInt(-6, 6), az = randInt(-6, 6);
+  const bx = randInt(-6, 6), by = randInt(-6, 6), bz = randInt(-6, 6);
+  const t = pick([0.25, 0.5, 0.75]);
+  return makeExercise(
+    "بردارها",
+    randInt(1, 2),
+    `محاسبات برداری با (${ax},${ay},${az}) و (${bx},${by},${bz})`,
+    `دو بردار a و b بساز، سپس به‌ترتیب مجموع، تفاضل، فاصله بین دو بردار و میان‌یابی خطی با t=${t} را در کنسول چاپ کن.`,
+    [
+      "دو Vector3 با مختصات داده‌شده بساز.",
+      "مجموع با add و تفاضل با sub — روی clone ها کار کن تا اصل‌ها تغییر نکنند.",
+      "فاصله را با distanceTo حساب کن.",
+      `میان‌یابی خطی با lerp(b, ${t}).`,
+      "هر نتیجه را با console.log چاپ کن و با محاسبه دستی مقایسه کن.",
+    ],
+    `import * as THREE from "three";
+
+const a = new THREE.Vector3(${ax}, ${ay}, ${az});
+const b = new THREE.Vector3(${bx}, ${by}, ${bz});`,
+    `import * as THREE from "three";
+
+const a = new THREE.Vector3(${ax}, ${ay}, ${az});
+const b = new THREE.Vector3(${bx}, ${by}, ${bz});
+
+console.log("مجموع:", a.clone().add(b));
+console.log("تفاضل:", a.clone().sub(b));
+console.log("فاصله:", a.distanceTo(b));
+console.log("lerp:", a.clone().lerp(b, ${t}));`,
+    ["add و sub شیء را درجا تغییر می‌دهند؛ روی clone کار کن.", "distanceTo معادل sqrt(lengthSq تفاضل) است."]
+  );
+}
+
+function cameraEx() {
+  const fov = pick([30, 45, 60, 75, 90]);
+  const x = randInt(-6, 6), y = randInt(1, 6), z = randInt(3, 9);
+  return makeExercise(
+    "دوربین‌ها",
+    randInt(1, 2),
+    `دوربین fov=${fov} در (${x}, ${y}, ${z})`,
+    `دوربین PerspectiveCamera با زاویه دید ${fov} درجه بساز، آن را در موقعیت (${x}, ${y}, ${z}) قرار بده، به مرکز صحنه نگاه کند و resize را درست هندل کن.`,
+    [
+      `دوربین با fov=${fov} بساز.`,
+      `position.set(${x}, ${y}, ${z}).`,
+      "با lookAt(0, 0, 0) دوربین را به مرکز بچرخان.",
+      "رویداد resize: آپدیت aspect، updateProjectionMatrix و سایز renderer.",
+      "یک مکعب وسط صحنه بگذار تا نتیجه دیدنی شود.",
+    ],
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+// دوربین اینجا
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(${fov}, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(${x}, ${y}, ${z});
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+scene.add(new THREE.Mesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshNormalMaterial()
+));
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["fov بالاتر یعنی دید وسیع‌تر و اثر ماهی‌چشم بیشتر.", "resize بدون updateProjectionMatrix تصویر کشیده می‌کند."]
+  );
+}
+
+function lightShadowEx() {
+  const intensity = pick([0.3, 0.5, 0.8, 1.2]);
+  const lx = randInt(3, 10), ly = randInt(4, 12), lz = randInt(2, 8);
+  const c = pick(COLORS);
+  return makeExercise(
+    "نور و سایه",
+    randInt(2, 3),
+    `صحنه سایه‌دار با نور در (${lx}, ${ly}, ${lz})`,
+    `یک AmbientLight با شدت ${intensity} و یک DirectionalLight در (${lx}, ${ly}, ${lz}) بساز؛ کره‌ای ${NAMES[c]} سایه بیندازد و روی زمین بیفتد.`,
+    [
+      "AmbientLight با intensity " + intensity + " اضافه کن.",
+      `DirectionalLight در position.set(${lx}, ${ly}, ${lz}) با castShadow.`,
+      "renderer.shadowMap.enabled و shadowMap.type = PCFSoftShadowMap.",
+      `کره ${NAMES[c]} با castShadow=true و زمین با receiveShadow=true.`,
+      "shadow.camera محدوده را با left/right/top/bottom ±10 تنظیم کن.",
+    ],
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(3, 3, 6);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(3, 3, 6);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, ${intensity}));
+
+const dir = new THREE.DirectionalLight(0xffffff, 2);
+dir.position.set(${lx}, ${ly}, ${lz});
+dir.castShadow = true;
+dir.shadow.camera.left = -10;
+dir.shadow.camera.right = 10;
+dir.shadow.camera.top = 10;
+dir.shadow.camera.bottom = -10;
+scene.add(dir);
+
+const ball = new THREE.Mesh(
+  new THREE.SphereGeometry(0.8, 32, 32),
+  new THREE.MeshStandardMaterial({ color: ${c} })
+);
+ball.position.y = 1.5;
+ball.castShadow = true;
+scene.add(ball);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x333344 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["بدون بزرگ کردن shadow.camera، سایه در فاصله‌های دور بریده می‌شود.", "روی خود نور هم castShadow لازم است."]
+  );
+}
+
+function materialEx() {
+  const metal = pick([0, 0.3, 0.7, 1]);
+  const rough = pick([0.1, 0.4, 0.7, 1]);
+  const c = pick(COLORS);
+  return makeExercise(
+    "متریال‌ها",
+    randInt(1, 3),
+    `توپ فلزی metalness=${metal} roughness=${rough}`,
+    `کره‌ای به رنگ ${NAMES[c]} با metalness=${metal} و roughness=${rough} بساز و با RoomEnvironment بازتاب بده؛ تفاوت را با پلاستیک مقایسه کن.`,
+    [
+      `کره با MeshStandardMaterial({ color: ${c}, metalness: ${metal}, roughness: ${rough} }).`,
+      "RoomEnvironment را با PMREMGenerator به scene.environment بده.",
+      "یک نور Directional هم اضافه کن تا عمق بگیرد.",
+      "نسخه دوم کره با metalness: 0 بساز و کنار هم مقایسه کن.",
+    ],
+    `import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);`,
+    `import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment()).texture;
+
+const sphere = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 32, 32),
+  new THREE.MeshStandardMaterial({ color: ${c}, metalness: ${metal}, roughness: ${rough} })
+);
+scene.add(sphere);
+
+scene.add(new THREE.DirectionalLight(0xffffff, 1.5).translateX(3).translateY(3));
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["metalness=1 بدون environment تقریباً سیاه دیده می‌شود.", "roughness کمتر = بازتاب تیزتر."]
+  );
+}
+
+function textureEx() {
+  const rx = randInt(2, 10), ry = randInt(2, 10);
+  const size = pick([8, 12, 20]);
+  return makeExercise(
+    "تکسچرها",
+    randInt(2, 3),
+    `زمین ${size}×${size} تکسچری با تکرار (${rx}, ${ry})`,
+    `یک صفحه زمین ${size}×${size} بساز که تکسچر آن ${rx} بار افقی و ${ry} بار عمودی تکرار می‌شود؛ anisotropy را هم برای نمای مایل فعال کن.`,
+    [
+      "TextureLoader بساز و تصویر خودت را لود کن (هر تصویری موقتاً کافی است).",
+      `wrapS و wrapT را RepeatWrapping و repeat.set(${rx}, ${ry}).`,
+      "anisotropy = renderer.capabilities.getMaxAnisotropy().",
+      "PlaneGeometry(10, 10) را با rotation.x = -PI/2 افقی کن.",
+      "receiveShadow=true برای زمین و یک نور با سایه.",
+    ],
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 3, 6);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 3, 6);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const texture = new THREE.TextureLoader().load("/textures/pattern.jpg");
+texture.wrapS = THREE.RepeatWrapping;
+texture.wrapT = THREE.RepeatWrapping;
+texture.repeat.set(${rx}, ${ry});
+texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(${size}, ${size}),
+  new THREE.MeshStandardMaterial({ map: texture })
+);
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+scene.add(new THREE.DirectionalLight(0xffffff, 2).translateY(5).translateZ(3));
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["بدون RepeatWrapping، تکرار باعث کشیدگی و خطوط می‌شود.", "اندازه تکسچر را توان ۲ انتخاب کن."]
+  );
+}
+
+function geometryEx() {
+  const ws = randInt(4, 16), hs = randInt(4, 16);
+  return makeExercise(
+    "هندسه‌ها",
+    randInt(1, 2),
+    `شمارش vertex های کره (${ws}, ${hs})`,
+    `کره‌ای با widthSegments=${ws} و heightSegments=${hs} بساز، تعداد vertex ها و ایندکس‌هایش را چاپ کن و ساختار مثلثی را با wireframe ببین.`,
+    [
+      `SphereGeometry(1, ${ws}, ${hs}) بساز.`,
+      "تعداد را با geometry.attributes.position.count چاپ کن.",
+      "ایندها را با geometry.index.count چاپ کن.",
+      "همان کره را با wireframe:true رندر کن و شبکه را ببین.",
+      "نتیجه را با فرمول (ws+1)×(hs+1) بررسی کن.",
+    ],
+    `import * as THREE from "three";
+// کره و شمارش`,
+    `import * as THREE from "three";
+
+const geometry = new THREE.SphereGeometry(1, ${ws}, ${hs});
+console.log("vertex ها:", geometry.attributes.position.count);
+console.log("ایندها:", geometry.index.count);
+
+const mesh = new THREE.Mesh(
+  geometry,
+  new THREE.MeshBasicMaterial({ color: 0x8b5cf6, wireframe: true })
+);
+mesh.rotation.x = 0.4;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(mesh);
+
+function animate() {
+  requestAnimationFrame(animate);
+  mesh.rotation.y += 0.005;
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["بیشتر vertex = رندر سنگین‌تر؛ همیشه حداقل کافی را انتخاب کن.", "wireframe بهترین ابزار دیدن ساختار است."]
+  );
+}
+
+function particlesEx() {
+  const count = pick([500, 800, 1000, 1500, 2000, 3000, 5000, 8000, 10000]);
+  const radius = randInt(2, 8);
+  return makeExercise(
+    "ذرات",
+    randInt(2, 3),
+    `${count} ذره در کره شعاع ${radius}`,
+    `ابر ذره‌ای با ${count} نقطه بساز که به‌طور یکنواخت روی سطح کره شعاع ${radius} پخش شده‌اند و کل ابر به‌آرامی بچرخد.`,
+    [
+      `آرایه Float32Array با طول ${count} × ۳.`,
+      "برای پخش یکنواخت روی کره: phi = acos(2u-1) و theta = 2πv با u,v تصادفی.",
+      "BufferGeometry و setAttribute('position', BufferAttribute(..., 3)).",
+      "PointsMaterial با size کوچک و sizeAttenuation=true.",
+      "چرخش در حلقه با delta × سرعت ثابت.",
+    ],
+    `import * as THREE from "three";
+// ابر ذره‌ای کروی`,
+    `import * as THREE from "three";
+
+const count = ${count};
+const positions = new Float32Array(count * 3);
+
+for (let i = 0; i < count; i++) {
+  const u = Math.random();
+  const v = Math.random();
+  const theta = u * Math.PI * 2;
+  const phi = Math.acos(2 * v - 1);
+  positions[i * 3] = ${radius} * Math.sin(phi) * Math.cos(theta);
+  positions[i * 3 + 1] = ${radius} * Math.cos(phi);
+  positions[i * 3 + 2] = ${radius} * Math.sin(phi) * Math.sin(theta);
+}
+
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+
+const points = new THREE.Points(
+  geometry,
+  new THREE.PointsMaterial({ color: 0x8b5cf6, size: 0.04 })
+);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, ${radius + 4});
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(points);
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  points.rotation.y += clock.getDelta() * 0.15;
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["acos(2v-1) تضمین می‌کند پخش روی سطح کره یکنواخت باشد نه قطب‌متمرکز.", "فرمول را با cos/sin اشتباه نگیر — phi زاویه قطبی است."]
+  );
+}
+
+function hierarchyEx() {
+  const orbit = randInt(2, 9);
+  const speed = (randInt(1, 8) / 4).toFixed(2);
+  const c = pick(COLORS);
+  return makeExercise(
+    "سلسله‌مراتب",
+    randInt(2, 3),
+    `سیاره با قمر در مدار ${orbit} واحد`,
+    `یک گروه مداری بساز: سیاره ${NAMES[c]} در فاصله ${orbit} واحد از مرکز و قمری که دور سیاره می‌گردد؛ سرعت مدار ${speed} دور بر ثانیه.`,
+    [
+      "orbitGroup خالی بساز و به scene اضافه کن.",
+      `سیاره در position.x = ${orbit} داخل گروه.`,
+      "قمر: pivotGroup دیگری داخل سیاره؛ ماه در position.x = 1.5 آن pivot.",
+      `در حلقه: orbitGroup.rotation.y += delta × ${speed}.`,
+      "قمه هم rotation.y جدا با سرعت بیشتر.",
+    ],
+    `import * as THREE from "three";
+// سیستم سیاره و قمر`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 4, 9);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const orbitGroup = new THREE.Group();
+scene.add(orbitGroup);
+
+const planet = new THREE.Mesh(
+  new THREE.SphereGeometry(0.8, 32, 32),
+  new THREE.MeshStandardMaterial({ color: ${c} })
+);
+planet.position.x = ${orbit};
+orbitGroup.add(planet);
+
+const moonPivot = new THREE.Group();
+const moon = new THREE.Mesh(
+  new THREE.SphereGeometry(0.25, 16, 16),
+  new THREE.MeshStandardMaterial({ color: 0xcccccc })
+);
+moon.position.x = 1.5;
+moonPivot.add(moon);
+planet.add(moonPivot);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(5, 5, 5);
+scene.add(sun);
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffcc33 })));
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  orbitGroup.rotation.y += delta * ${speed};
+  moonPivot.rotation.y += delta * 2;
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["ترتیب والد-فرزند مهم است: pivot قمر باید فرزند سیاره باشد نه گروه مداری.", "همه سرعت‌ها را در delta ضرب کن."]
+  );
+}
+
+function raycastEx() {
+  const c1 = pick(COLORS), c2 = pick(COLORS.filter((c) => c !== c1));
+  const gap = randInt(2, 4);
+  // expose c1 in title via description below
+  return makeExercise(
+    "تعامل (Raycasting)",
+    randInt(2, 3),
+    `کلیک روی مکعب‌های ${NAMES[c1]} با فاصله ${gap} و تغییر رنگ به ${NAMES[c2]}`,
+    `سه مکعب به رنگ ${NAMES[c1]} با فاصله ${gap} واحد بساز؛ با pointermove هاور را تشخیص بده (کمی روشن شوند) و با کلیک رنگ شیء انتخاب‌شده به ${NAMES[c2]} تغییر کند.`,
+    [
+      "سه مکعب با رنگ پایه " + NAMES[c1] + " در موقعیت‌های متفاوت.",
+      "raycaster و pointer بساز؛ مختصات ماوس را به NDC تبدیل کن.",
+      "در pointermove: setFromCamera و intersectObjects روی لیست مکعب‌ها.",
+      "هاور: emissive روشن/خاموش.",
+      "در کلیک: رنگ اولین برخورد را set کن به " + c2 + ".",
+    ],
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1, 6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const cubes = [];
+for (let i = -1; i <= 1; i++) {
+  const cube = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ color: ${c1} })
+  );
+  cube.position.x = i * ${gap}.2;
+  scene.add(cube);
