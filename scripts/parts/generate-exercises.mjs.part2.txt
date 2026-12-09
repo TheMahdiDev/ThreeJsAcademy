@@ -1,0 +1,561 @@
+  cubes.push(cube);
+}
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+scene.add(new THREE.DirectionalLight(0xffffff, 1.5).translateY(4).translateZ(3));`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1, 6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const cubes = [];
+for (let i = -1; i <= 1; i++) {
+  const cube = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ color: ${c1} })
+  );
+  cube.position.x = i * ${gap}.2;
+  scene.add(cube);
+  cubes.push(cube);
+}
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+scene.add(new THREE.DirectionalLight(0xffffff, 1.5).translateY(4).translateZ(3));
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let hovered = null;
+
+renderer.domElement.addEventListener("pointermove", (e) => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(cubes)[0]?.object || null;
+
+  if (hovered && hovered !== hit) hovered.material.emissiveIntensity = 0;
+  if (hit) {
+    hit.material.emissive.set(0x8b5cf6);
+    hit.material.emissiveIntensity = 0.3;
+  }
+  hovered = hit;
+});
+
+renderer.domElement.addEventListener("click", () => {
+  if (hovered) hovered.material.color.set(${c2});
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["فرمول y با علامت منفی است چون مختصات صفحه از بالا می‌شمارد.", "لیست intersect را محدود کن تا روی صحنه‌های بزرگ کند نشود."]
+  );
+}
+
+function animationEx() {
+  const rps = (randInt(1, 12) / 4).toFixed(2);
+  const c = pick(COLORS);
+  return makeExercise(
+    "انیمیشن",
+    randInt(1, 2),
+    `چرخش ${rps} دور بر ثانیه`,
+    `مکعبی ${NAMES[c]} بساز که دقیقاً ${rps} دور در ثانیه حول Y بچرخد — با Clock و delta تا روی هر دستگاهی سرعت یکسان باشد.`,
+    [
+      "THREE.Clock بساز و در حلقه delta بگیر.",
+      `چرخش: rotation.y += delta × ${rps} × 2π.`,
+      "همزمان کمی حول X هم بچرخان با سرعت نصف.",
+      "کد را طوری بنویس که با تغییر فریم‌ریت سرعت عوض نشود.",
+    ],
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const cube = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshStandardMaterial({ color: ${c} })
+);
+scene.add(cube);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+scene.add(new THREE.DirectionalLight(0xffffff, 1.5).translateY(4).translateZ(3));`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const cube = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshStandardMaterial({ color: ${c} })
+);
+scene.add(cube);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+scene.add(new THREE.DirectionalLight(0xffffff, 1.5).translateY(4).translateZ(3));
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  cube.rotation.y += delta * ${rps} * Math.PI * 2;
+  cube.rotation.x += delta * ${rps} * Math.PI;
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["یک دور کامل = 2π رادیان؛ ضرب در delta استقلال از فریم‌ریت می‌دهد.", "clock.getDelta() فقط یک‌بار در هر فریم صدا بزن."]
+  );
+}
+
+function quaternionEx() {
+  const deg = pick([30, 45, 60, 90, 120, 135, 150, 180, 210, 240, 270]);
+  const axis = pick(["x", "y", "z"]);
+  const c = pick(COLORS);
+  const axisVec = { x: "(1, 0, 0)", y: "(0, 1, 0)", z: "(0, 0, 1)" }[axis];
+  return makeExercise(
+    "کواترنیون",
+    randInt(2, 3),
+    `چرخش ${deg} درجه حول ${axisVec} با رنگ ${NAMES[c]}`,
+    `یک کنه به رنگ ${NAMES[c]} بساز و آن را با Quaternion و setFromAxisAngle دقیقاً ${deg} درجه حول محور ${axisVec} بچرخان؛ سپس با slerp برگرداندنش را نرم کن.`,
+    [
+      `زاویه را به رادیان تبدیل کن: Math.PI × ${deg} / 180 یا MathUtils.degToRad.`,
+      "کواترنیون با setFromAxisAngle(new THREE.Vector3" + axisVec + ", radian).",
+      "mesh.quaternion.copy(q).",
+      "کواترنیون همانی را هم ذخیره کن و با slerp بین دو حالت جابه‌جا شو.",
+    ],
+    `import * as THREE from "three";
+// چرخش با کواترنیون`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const cone = new THREE.Mesh(
+  new THREE.ConeGeometry(0.8, 1.6, 32),
+  new THREE.MeshStandardMaterial({ color: ${c} })
+);
+scene.add(cone);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+scene.add(new THREE.DirectionalLight(0xffffff, 1.5).translateY(4).translateZ(3));
+
+const qA = new THREE.Quaternion();
+const qB = new THREE.Quaternion().setFromAxisAngle(
+  new THREE.Vector3(1, 0, 0),
+  THREE.MathUtils.degToRad(${deg})
+);
+
+let t = 0;
+let dir = 1;
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  t += dir * delta * 0.5;
+  if (t > 1) { t = 1; dir = -1; }
+  if (t < 0) { t = 0; dir = 1; }
+  cone.quaternion.slerpQuaternions(qA, qB, t);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["setFromAxisAngle محور نرمال نمی‌کند — خودت normalize کن اگر محور دلخواه است.", "slerpQuaternions دو کواترنیون و ضریب t می‌گیرد."]
+  );
+}
+
+function instancingEx() {
+  const n = pick([300, 500, 800, 1000, 1500, 2000, 3000, 5000]);
+  const size = randInt(20, 60);
+  return makeExercise(
+    "پرفورمنس",
+    randInt(2, 3),
+    `جنگل ${n} درختی با یک draw call`,
+    `${n} مخروط (درخت) در مربع ${size}×${size} بساز با InstancedMesh؛ هر درخت موقعیت، چرخش و مقیاس تصادفی داشته باشد و draw call ها را چاپ کن.`,
+    [
+      `InstancedMesh(geometry, material, ${n}) بساز.`,
+      "برای هر نمونه: Matrix4 با compose(position, quaternion, scale).",
+      "setMatrixAt و در پایان instanceMatrix.needsUpdate = true.",
+      "پس از یک فریم رندر، renderer.info.render.calls را چاپ کن — باید کوچک باشد.",
+    ],
+    `import * as THREE from "three";
+// جنگل با InstancedMesh`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, ${size / 2}, ${size / 2});
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const count = ${n};
+const forest = new THREE.InstancedMesh(
+  new THREE.ConeGeometry(0.3, 1.4, 6),
+  new THREE.MeshStandardMaterial({ color: 0x22c55e }),
+  count
+);
+
+const m = new THREE.Matrix4();
+const p = new THREE.Vector3();
+const q = new THREE.Quaternion();
+const s = new THREE.Vector3();
+const e = new THREE.Euler();
+
+for (let i = 0; i < count; i++) {
+  p.set((Math.random() - 0.5) * ${size}, 0, (Math.random() - 0.5) * ${size});
+  e.set(0, Math.random() * Math.PI * 2, 0);
+  q.setFromEuler(e);
+  s.setScalar(0.5 + Math.random() * 1.5);
+  m.compose(p, q, s);
+  forest.setMatrixAt(i, m);
+}
+forest.instanceMatrix.needsUpdate = true;
+scene.add(forest);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(${size}, ${size}),
+  new THREE.MeshStandardMaterial({ color: 0x1a2e1a })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+scene.add(new THREE.DirectionalLight(0xffffff, 2).translateY(20).translateZ(10));
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+
+renderer.render(scene, camera);
+setTimeout(() => console.log("draw calls:", renderer.info.render.calls), 100);`,
+    ["compose سه مقدار را در یک ماتریس ترکیب می‌کند.", "اگر info.render.calls عدد بزرگی دیدی، احتمالاً InstancedMesh را فراموش کرده‌ای."]
+  );
+}
+
+function shaderEx() {
+  const freq = (randInt(4, 20) / 2).toFixed(1);
+  const amp = (randInt(1, 6) / 10).toFixed(1);
+  const size = pick([4, 6, 8, 10]);
+  const segs = pick([48, 64, 96]);
+  return makeExercise(
+    "شیدرها",
+    randInt(3, 3),
+    `صفحه ${size}×${size} موج‌دار با شیدر (فرکانس ${freq}، دامنه ${amp})`,
+    `یک PlaneGeometry ${size}×${size} پرتقطعه با ShaderMaterial بساز که vertex ها بر اساس sin موقعیت × ${freq} + زمان به اندازه ${amp} موج می‌خورند و رنگ بر اساس ارتفاع تغییر کند.`,
+    [
+      "PlaneGeometry با قطعات زیاد (" + segs + "×" + segs + ") بساز.",
+      "ShaderMaterial با vertexShader و fragmentShader رشته‌ای.",
+      "uniform uTime اضافه کن و در حلقه آپدیت کن.",
+      `در vertex: pos.z += sin(position.x × ${freq} + uTime) × ${amp}.`,
+      "در fragment: رنگ از varying ارتفاع بساز.",
+    ],
+    `import * as THREE from "three";
+// موج با ShaderMaterial`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 2.5, 4);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: \`
+    uniform float uTime;
+    varying float vHeight;
+    void main() {
+      vec3 pos = position;
+      pos.z += sin(position.x * ${freq} + uTime) * ${amp};
+      vHeight = pos.z;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    }
+  \`,
+  fragmentShader: \`
+    varying float vHeight;
+    void main() {
+      vec3 low = vec3(0.23, 0.51, 0.96);
+      vec3 high = vec3(0.54, 0.36, 0.96);
+      vec3 color = mix(low, high, vHeight * 2.0 + 0.5);
+      gl_FragColor = vec4(color, 1.0);
+    }
+  \`,
+});
+
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(${size}, ${size}, ${segs}, ${segs}), material);
+scene.add(plane);
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  material.uniforms.uTime.value = clock.getElapsedTime();
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["در GLSL اعداد اعشاری باید ممیز داشته باشند: 2.0 نه 2.", "plane به‌طور پیش‌فرض در صفحه XY است؛ z همان موج عمودی دیده می‌شود."]
+  );
+}
+
+function physicsEx() {
+  const h = randInt(6, 20);
+  const restitution = (randInt(1, 10) / 10).toFixed(1);
+  return makeExercise(
+    "فیزیک",
+    randInt(3, 3),
+    `توپ جهنده با restitution=${restitution}`,
+    `با cannon-es: توپی از ارتفاع ${h} بینداز که با ضریب جهش ${restitution} باز بپرد؛ زمین استاتیک و سینک position/quaternion هر فریم.`,
+    [
+      "cannon-es را نصب کن: npm install cannon-es.",
+      "World با gravity (0, -9.82, 0).",
+      "Body زمین استاتیک (mass: 0) با Plane و چرخش -90 درجه.",
+      "توپ: Sphere با mass مثبت از y=" + h + " و restitution=" + restitution + " در ContactMaterial.",
+      "در حلقه: world.step(1/60, delta, 3) و کپی position به mesh.",
+    ],
+    `import * as THREE from "three";
+import * as CANNON from "cannon-es";
+// فیزیک توپ`,
+    `import * as THREE from "three";
+import * as CANNON from "cannon-es";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(6, 4, 8);
+camera.lookAt(0, 2, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
+
+const groundBody = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() });
+groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+world.addBody(groundBody);
+
+const ballMaterial = new CANNON.Material("ball");
+const groundMaterial = new CANNON.Material("ground");
+world.addContactMaterial(
+  new CANNON.ContactMaterial(ballMaterial, groundMaterial, {
+    restitution: ${restitution},
+    friction: 0.3,
+  })
+);
+
+const ballBody = new CANNON.Body({
+  mass: 1,
+  shape: new CANNON.Sphere(0.5),
+  position: new CANNON.Vec3(0, ${h}, 0),
+  material: ballMaterial,
+});
+world.addBody(ballBody);
+
+const ballMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.5, 32, 32),
+  new THREE.MeshStandardMaterial({ color: 0x8b5cf6 })
+);
+scene.add(ballMesh);
+
+const groundMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x333344 })
+);
+groundMesh.rotation.x = -Math.PI / 2;
+scene.add(groundMesh);
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  world.step(1 / 60, delta, 3);
+  ballMesh.position.copy(ballBody.position);
+  ballMesh.quaternion.copy(ballBody.quaternion);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["بدون ContactMaterial، ضریب جهش پیش‌فرض صفر است و توپ نمی‌پرد.", "پارامتر سوم step حداکثر زیرگام‌هاست برای جلوگیری از پرش زمانی."]
+  );
+}
+
+function colorAnimationEx() {
+  const h1 = (rnd() * 360).toFixed(0), h2 = (rnd() * 360).toFixed(0);
+  return makeExercise(
+    "رنگ‌ها",
+    randInt(1, 2),
+    `گذار رنگ HSL از ${h1} به ${h2}`,
+    `کره‌ای بساز که رنگش در حلقه به‌آرامی از hue=${h1} به hue=${h2} و برگشت حرکت کند (با HSL یا lerp دو Color).`,
+    [
+      "دو Color با setHSL(" + h1 + "/360, 1, 0.5) و hue دوم.",
+      "lerpColors یا lerp با t نوسانی sin(t).",
+      "در حلقه t را با delta جلو ببر و جهت‌گیری برگشت بگذار.",
+    ],
+    `import * as THREE from "three";
+// گذار رنگ`,
+    `import * as THREE from "three";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const colorA = new THREE.Color().setHSL(${h1} / 360, 1, 0.5);
+const colorB = new THREE.Color().setHSL(${h2} / 360, 1, 0.5);
+
+const sphere = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 32, 32),
+  new THREE.MeshStandardMaterial({ color: colorA.clone() })
+);
+scene.add(sphere);
+scene.add(new THREE.DirectionalLight(0xffffff, 2).translateY(3).translateZ(3));
+
+let t = 0;
+let dir = 1;
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  t += dir * delta * 0.4;
+  if (t > 1) { t = 1; dir = -1; }
+  if (t < 0) { t = 0; dir = 1; }
+  sphere.material.color.lerpColors(colorA, colorB, t);
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["مؤلفه‌های Color شناور ۰..۱ هستند و setHSL با hue نرمال‌شده کار می‌کند.", "lerpColors رنگ مبدأ را درجا تغییر می‌دهد."]
+  );
+}
+
+function controlsEx() {
+  const min = (randInt(2, 5)).toFixed(0), max = (randInt(10, 25)).toFixed(0);
+  return makeExercise(
+    "کنترل دوربین",
+    randInt(1, 2),
+    `OrbitControls با محدوده زوم ${min} تا ${max}`,
+    "OrbitControls با damping فعال، زوم محدود و چرخش خودکار آرام راه بینداز.",
+    [
+      "OrbitControls از three/addons/controls/OrbitControls.js ایمپورت کن.",
+      "enableDamping=true و dampingFactor=0.05.",
+      `minDistance=${min} و maxDistance=${max}.`,
+      "autoRotate با سرعت کم.",
+      "controls.update() در حلقه — فراموش نکن!",
+    ],
+    `import * as THREE from "three";
+// controls`,
+    `import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(3, 3, 6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.minDistance = ${min};
+controls.maxDistance = ${max};
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+
+scene.add(new THREE.Mesh(
+  new THREE.TorusKnotGeometry(1, 0.3, 128, 32),
+  new THREE.MeshNormalMaterial()
+));
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();`,
+    ["بدون controls.update() در حلقه، damping و autoRotate کار نمی‌کنند.", "TorusKnotGeometry سوژه خوبی برای تست دوربین است."]
+  );
+}
+
+function jsDrillEx() {
+  const a = randInt(2, 9), b = randInt(2, 9);
+  const kind = pick(["reduce", "filter", "map"]);
+  const arr = [randInt(1, 5), randInt(6, 10), randInt(11, 15), randInt(16, 20)];
+  let task, steps, solution, hints;
+  if (kind === "reduce") {
+    task = `جمع آرایه [${arr.join(", ")}] با reduce`;
+    steps = ["reduce با مقدار اولیه 0.", "تابع جمع (a, b) => a + b.", "نتیجه را چاپ و با محاسبه دستی مقایسه کن."];
+    solution = `const arr = [${arr.join(", ")}];\nconst sum = arr.reduce((a, b) => a + b, 0);\nconsole.log(sum); // ${arr.reduce((x, y) => x + y)}`;
+    hints = ["مقدار اولیه برای reduce آرایه اعداد معمولاً 0 است.", "reduce یک مقدار برمی‌گرداند نه آرایه."];
+  } else if (kind === "filter") {
+    task = `فقط اعداد بزرگ‌تر از ${a} از [${arr.join(", ")}]`;
+    steps = [`filter با شرط x > ${a}.`, "طول آرایه نتیجه را هم چاپ کن."];
+    solution = `const arr = [${arr.join(", ")}];\nconst result = arr.filter((x) => x > ${a});\nconsole.log(result, result.length);`;
+    hints = ["filter آرایه جدید می‌سازد و اصلی را دست نمی‌زند."];
+  } else {
+    task = `تبدیل [${arr.join(", ")}] به مضارب ${b}`;
+    steps = [`map با ضرب در ${b}.`, "نتایج را با forEach چاپ کن."];
+    solution = `const arr = [${arr.join(", ")}];\nconst scaled = arr.map((x) => x * ${b});\nconsole.log(scaled);`;
+    hints = ["map همیشه هم‌طول آرایه اصلی برمی‌گرداند."];
+  }
+  return makeExercise("جاوااسکریپت", randInt(1, 2), task, task + " — تمرین پایه JS که در کدهای Three.js مدام لازم می‌شود.", steps, "// راه‌حل را بنویس", solution, hints);
+}
+
+/* ---------- assemble ---------- */
+const all = [];
+const perTemplate = 130; // variations per template
+
+for (let i = 0; i < perTemplate; i++) {
+  all.push(objTransformEx());
+  all.push(vectorEx());
+  all.push(cameraEx());
+  all.push(lightShadowEx());
+  all.push(materialEx());
+  all.push(textureEx());
+  all.push(geometryEx());
+  all.push(particlesEx());
+  all.push(hierarchyEx());
+  all.push(raycastEx());
+  all.push(animationEx());
+  all.push(quaternionEx());
+  all.push(instancingEx());
+  all.push(shaderEx());
+  all.push(physicsEx());
+  all.push(colorAnimationEx());
+  all.push(controlsEx());
+  all.push(jsDrillEx());
+}
+
+// dedupe by title+description (full parameter signature)
+const seen = new Set();
+const exercises = all.filter((e) => {
+  const key = e.title + "|" + e.description;
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+});
+
+const byTopic = {};
+for (const e of exercises) byTopic[e.topic] = (byTopic[e.topic] || 0) + 1;
+
+const out = { total: exercises.length, byTopic, exercises };
+mkdirSync(new URL("../public/data", import.meta.url), { recursive: true });
+writeFileSync(new URL("../public/data/exercises.json", import.meta.url), JSON.stringify(out));
+
+const sizeMB = (JSON.stringify(out).length / 1024 / 1024).toFixed(2);
+console.log("OK — exercises:", exercises.length, "| size:", sizeMB, "MB");
+console.log("byTopic:", byTopic);
