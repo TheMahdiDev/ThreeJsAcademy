@@ -28,7 +28,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 const { width, height } = { width: 800, height: 600 };
 
 // تابع پیکانی و template literal
-const format = (x, y, z) => \\`(\\${x}, \\${y}, \\${z})\\`;
+const format = (x, y, z) => \`(\${x}, \${y}, \${z})\`;
 
 // کلاس — پایه‌ی همه اشیاء Three.js
 class Game {
