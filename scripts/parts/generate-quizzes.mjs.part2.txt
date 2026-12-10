@@ -1,0 +1,300 @@
+        question: "خروجی کد زیر چیست؟",
+        code: `const u = new THREE.Vector3(${u.x}, ${u.y}, ${u.z});\nconst w = new THREE.Vector3(${w.x}, ${w.y}, ${w.z});\n\nconsole.log(u.clone().cross(w));`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `cross (ضرب خارجی) برداری عمود بر هر دو بردار می‌سازد — برای محاسبه نرمال مثلث‌ها استفاده می‌شود.`,
+      }));
+    } else if (kind === "normalize") {
+      const v = new THREE.Vector3(pick([5, 10]), 0, 0);
+      const r = v.clone().normalize();
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const v = new THREE.Vector3(${v.x}, ${v.y}, ${v.z});\n\nv.normalize();\nconsole.log(v);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `normalize بردار را به طول ۱ می‌رساند بدون تغییر جهت: هر مؤلفه بر طول اولیه (${fmtNum(v.length())}) تقسیم می‌شود.`,
+      }));
+    }
+  }
+  return qs;
+}
+
+/* ================= 2) MathUtils ================= */
+function mathQuestions(n) {
+  const qs = [];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    const kind = pick(["degToRad", "radToDeg", "lerp", "clamp", "mapLinear", "euclidean", "floorPow2", "ceilPow2"]);
+    if (kind === "degToRad") {
+      const deg = pick([30, 45, 60, 90, 120, 180, 270]);
+      const r = THREE.MathUtils.degToRad(deg);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.degToRad(${deg}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `degToRad درجه را به رادیان تبدیل می‌کند: ${deg} × π ÷ 180 = ${fmtNum(r)}. Three.js همه‌جا با رادیان کار می‌کند.`,
+      }));
+    } else if (kind === "radToDeg") {
+      const rad = pick([Math.PI / 6, Math.PI / 4, Math.PI / 2, Math.PI, 1.5]);
+      const r = THREE.MathUtils.radToDeg(rad);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.radToDeg(${fmtNum(rad)}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `radToDeg رادیان را به درجه تبدیل می‌کند: ${fmtNum(rad)} × 180 ÷ π = ${fmtNum(r)} درجه.`,
+      }));
+    } else if (kind === "lerp") {
+      const x = randInt(0, 50), y = randInt(60, 120), t = pick([0.25, 0.5, 0.75]);
+      const r = THREE.MathUtils.lerp(x, y, t);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.lerp(${x}, ${y}, ${t}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `lerp میان‌یابی خطی است: ${x} + (${y} − ${x}) × ${t} = ${fmtNum(r)} — یعنی ${t * 100}٪ راه به سمت مقدار دوم.`,
+      }));
+    } else if (kind === "clamp") {
+      const v = randInt(110, 250), lo = randInt(0, 20), hi = randInt(80, 100);
+      const r = THREE.MathUtils.clamp(v, lo, hi);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.clamp(${v}, ${lo}, ${hi}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `clamp عدد را داخل بازه نگه می‌دارد: چون ${v} بزرگ‌تر از سقف ${hi} است، خروجی ${fmtNum(r)} می‌شود.`,
+      }));
+    } else if (kind === "mapLinear") {
+      const a1 = 0, a2 = 100, b1 = 0, b2 = randInt(5, 10), v = randInt(20, 80);
+      const r = THREE.MathUtils.mapLinear(v, a1, a2, b1, b2);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.mapLinear(${v}, ${a1}, ${a2}, ${b1}, ${b2}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `mapLinear مقدار ${v} را از بازه [${a1}, ${a2}] به بازه [${b1}, ${b2}] به‌طور خطی نگاشت می‌کند: ${fmtNum(r)}.`,
+      }));
+    } else if (kind === "euclidean") {
+      const a = randInt(-10, 15), b = pick([5, 7]);
+      const r = THREE.MathUtils.euclideanModulo(a, b);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.euclideanModulo(${a}, ${b}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `euclideanModulo باقیمانده را همیشه غیرمنفی می‌گیرد (برخلاف عملگر % در JS برای اعداد منفی): ${fmtNum(r)}.`,
+      }));
+    } else if (kind === "floorPow2") {
+      const v = randInt(100, 2000);
+      const r = THREE.MathUtils.floorPowerOfTwo(v);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.floorPowerOfTwo(${v}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `floorPowerOfTwo بزرگ‌ترین توان ۲ کوچک‌تر یا مساوی ${v} را می‌دهد: ${fmtNum(r)} — برای ابعاد تکسچر مفید است.`,
+      }));
+    } else if (kind === "ceilPow2") {
+      const v = randInt(100, 2000);
+      const r = THREE.MathUtils.ceilPowerOfTwo(v);
+      qs.push(makeMCQ({
+        topic: "MathUtils", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(THREE.MathUtils.ceilPowerOfTwo(${v}));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `ceilPowerOfTwo کوچک‌ترین توان ۲ بزرگ‌تر یا مساوی ${v} را می‌دهد: ${fmtNum(r)}.`,
+      }));
+    }
+  }
+  return qs;
+}
+
+/* ================= 3) Quaternion ================= */
+function quaternionQuestions(n) {
+  const qs = [];
+  const angles = [
+    { v: Math.PI / 6, s: "Math.PI / 6" },
+    { v: Math.PI / 4, s: "Math.PI / 4" },
+    { v: Math.PI / 3, s: "Math.PI / 3" },
+    { v: Math.PI / 2, s: "Math.PI / 2" },
+    { v: Math.PI, s: "Math.PI" },
+  ];
+  const axes = [
+    { v: new THREE.Vector3(0, 1, 0), s: "new THREE.Vector3(0, 1, 0)" },
+    { v: new THREE.Vector3(1, 0, 0), s: "new THREE.Vector3(1, 0, 0)" },
+    { v: new THREE.Vector3(0, 0, 1), s: "new THREE.Vector3(0, 0, 1)" },
+  ];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    const ang = pick(angles), ax = pick(axes);
+    const q = new THREE.Quaternion().setFromAxisAngle(ax.v, ang.v);
+    const comp = pick(["x", "y", "z", "w", "all"]);
+    if (comp === "all") {
+      qs.push(makeMCQ({
+        topic: "کواترنیون", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const q = new THREE.Quaternion()\n  .setFromAxisAngle(\n    ${ax.s},\n    ${ang.s}\n  );\n\nconsole.log(q);`,
+        correct: fmtQuat(q), wrongs: [
+          fmtQuat({ x: q.x, y: q.y, z: q.z, w: -q.w }),
+          fmtQuat({ x: q.w, y: q.x, z: q.y, w: q.z }),
+          fmtQuat({ x: -q.x, y: q.y, z: q.z, w: q.w }),
+        ].filter((d) => d !== fmtQuat(q)),
+        explanation: `setFromAxisAngle: مؤلفه w برابر cos(زاویه/۲) و مؤلفه‌های x,y,z برابر محور × sin(زاویه/۲) هستند. برای ${ang.s} حول محور ${ax.s}: ${fmtQuat(q)}.`,
+      }));
+    } else {
+      const r = q[comp];
+      qs.push(makeMCQ({
+        topic: "کواترنیون", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const q = new THREE.Quaternion()\n  .setFromAxisAngle(\n    ${ax.s},\n    ${ang.s}\n  );\n\nconsole.log(q.${comp});`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `مؤلفه ${comp} کواترنیون چرخش ${ang.s} حول ${ax.s} برابر ${fmtNum(r)} است (${"w" === comp ? "cos(زاویه/۲)" : "محور × sin(زاویه/۲)"}).`,
+      }));
+    }
+  }
+  // identity
+  for (let i = 0; i < Math.min(10, Math.floor(n / 9)); i++) {
+    qs.push(makeMCQ({
+      topic: "کواترنیون", difficulty: 1,
+      question: "خروجی کد زیر چیست؟",
+      code: `const q = new THREE.Quaternion();\nconsole.log(q.w);`,
+      correct: "1", wrongs: ["0", "-1", "0.5"],
+      explanation: "کواترنیون همانی (بدون چرخش) مقدار w=1 دارد؛ x، y و z صفرند.",
+    }));
+  }
+  return qs;
+}
+
+/* ================= 4) Color ================= */
+function colorQuestions(n) {
+  const qs = [];
+  const named = ["red", "green", "blue", "white", "black", "yellow", "orange", "purple", "gray", "aqua", "pink", "silver"];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    const kind = pick(["hexString", "component", "setHSL", "lerpColors", "getHex", "numericHex"]);
+    if (kind === "hexString") {
+      const name = pick(named);
+      const c = new THREE.Color(name);
+      const r = c.getHexString();
+      qs.push(makeMCQ({
+        topic: "رنگ‌ها (Color)", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const c = new THREE.Color("${name}");\nconsole.log(c.getHexString());`,
+        correct: r, wrongs: (() => {
+          const set = new Set([r]);
+          const pool = named.map((x) => new THREE.Color(x).getHexString()).filter((h) => !set.has(h));
+          while (set.size < 4) set.add(pick(pool));
+          return [...set].slice(1);
+        })(),
+        explanation: `رنگ CSS به نام «${name}» در three.js معادل کد hex ${r} است. getHexString کد بدون # برمی‌گرداند.`,
+      }));
+    } else if (kind === "component") {
+      const name = pick(["red", "green", "blue", "white", "black", "yellow", "aqua", "fuchsia"]);
+      const c = new THREE.Color(name);
+      const comp = pick(["r", "g", "b"]);
+      const r = c[comp];
+      qs.push(makeMCQ({
+        topic: "رنگ‌ها (Color)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const c = new THREE.Color("${name}");\nconsole.log(c.${comp});`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `مؤلفه‌های رنگ در three.js اعداد شناور بین ۰ تا ۱ هستند نه ۰ تا ۲۵۵. ${name} در کانال ${comp} مقدار ${fmtNum(r)} دارد.`,
+      }));
+    } else if (kind === "setHSL") {
+      const h = pick([0, 1 / 3, 2 / 3, 0.5, 0.25]);
+      const c = new THREE.Color();
+      c.setHSL(h, 1, 0.5);
+      const r = c.getHexString();
+      qs.push(makeMCQ({
+        topic: "رنگ‌ها (Color)", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const c = new THREE.Color();\nc.setHSL(${fmtNum(h)}, 1, 0.5);\nconsole.log(c.getHexString());`,
+        correct: r, wrongs: (() => {
+          const set = new Set([r]);
+          const pool = named.map((x) => new THREE.Color(x).getHexString()).filter((x) => !set.has(x));
+          while (set.size < 4) set.add(pick(pool));
+          return [...set].slice(1);
+        })(),
+        explanation: `setHSL با hue=${fmtNum(h)} (کامل رنگ اشباع، روشنایی ۰.۵): در مدل HSL، hue=${fmtNum(h)} معادل ${r} می‌شود.`,
+      }));
+    } else if (kind === "lerpColors") {
+      const a = pick(["red", "yellow", "white"]), b = pick(["blue", "black", "green"]);
+      const c = new THREE.Color(a).lerp(new THREE.Color(b), 0.5);
+      const r = c.getHexString();
+      qs.push(makeMCQ({
+        topic: "رنگ‌ها (Color)", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const c = new THREE.Color("${a}")\n  .lerp(new THREE.Color("${b}"), 0.5);\nconsole.log(c.getHexString());`,
+        correct: r, wrongs: (() => {
+          const set = new Set([r]);
+          const pool = [a, b, ...named].map((x) => new THREE.Color(x).getHexString()).filter((x) => !set.has(x));
+          while (set.size < 4) set.add(pick(pool));
+          return [...set].slice(1);
+        })(),
+        explanation: `lerp با t=0.5 میانگین مؤلفه‌های RGB دو رنگ را می‌گیرد: ترکیب نیم‌و-نیمِ ${a} و ${b} می‌شود ${r}.`,
+      }));
+    } else if (kind === "getHex") {
+      const name = pick(named);
+      const c = new THREE.Color(name);
+      const r = c.getHex();
+      qs.push(makeMCQ({
+        topic: "رنگ‌ها (Color)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const c = new THREE.Color("${name}");\nconsole.log(c.getHex());`,
+        correct: String(r), wrongs: (() => {
+          const set = new Set([String(r)]);
+          while (set.size < 4) {
+            const other = new THREE.Color(pick(named)).getHex();
+            if (String(other) !== String(r)) set.add(String(other));
+          }
+          return [...set].slice(1);
+        })(),
+        explanation: `getHex مقدار عددی رنگ را برمی‌گرداند (معادل hex بدون 0x): ${r}. مثلاً 0xff0000 یعنی 16711680.`,
+      }));
+    } else if (kind === "numericHex") {
+      const hex = pick([0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0x8b5cf6, 0x22c55e]);
+      const c = new THREE.Color(hex);
+      const r = c.getHexString();
+      qs.push(makeMCQ({
+        topic: "رنگ‌ها (Color)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const c = new THREE.Color(0x${hex.toString(16).padStart(6, "0")});\nconsole.log(c.getHexString());`,
+        correct: r, wrongs: (() => {
+          const set = new Set([r]);
+          const pool = [0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0x000000].map((x) => new THREE.Color(x).getHexString());
+          while (set.size < 4) set.add(pick(pool.filter((p) => !set.has(p))));
+          return [...set].slice(1);
+        })(),
+        explanation: `عدد hex به‌طور مستقیم رنگ را می‌سازد: 0x${hex.toString(16).padStart(6, "0")} معادل رشته «${r}» است.`,
+      }));
+    }
+  }
+  return qs;
+}
+
+/* ================= 5) Geometry stats ================= */
+function geometryQuestions(n) {
+  const qs = [];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    const kind = pick(["boxVertices", "sphereVertices", "planeVertices", "boxIndex", "planeIndex", "sphereIndex", "cylinderVertices"]);
+    if (kind === "boxVertices") {
+      const g = new THREE.BoxGeometry(randInt(1, 3), randInt(1, 3), randInt(1, 3));
+      const r = g.attributes.position.count;
+      qs.push(makeMCQ({
+        topic: "هندسه‌ها", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const g = new THREE.BoxGeometry(${g.parameters.width}, ${g.parameters.height}, ${g.parameters.depth});\nconsole.log(g.attributes.position.count);`,
+        correct: String(r), wrongs: ["8", "12", "36", "6"].filter((x) => x !== String(r)).slice(0, 3),
+        explanation: `BoxGeometry همیشه ۲۴ vertex دارد: هر ۶ وجه به‌طور مستقل ۴ vertex دارد (۶×۴=۲۴) چون vertex های مشترک نمی‌توانند نرمال/UV متفاوت داشته باشند. عدد ${r} هم همان ۲۴ است.`,
+      }));
+    } else if (kind === "sphereVertices") {
+      const ws = randInt(4, 16), hs = randInt(4, 16);
+      const g = new THREE.SphereGeometry(1, ws, hs);
+      const r = g.attributes.position.count;
+      qs.push(makeMCQ({
+        topic: "هندسه‌ها", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const g = new THREE.SphereGeometry(1, ${ws}, ${hs});\nconsole.log(g.attributes.position.count);`,
+        correct: String(r),
+        wrongs: [String(ws * hs), String((ws + 1) * hs), String(ws * (hs + 1))].filter((x) => x !== String(r)),
