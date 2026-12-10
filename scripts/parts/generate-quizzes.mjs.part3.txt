@@ -1,0 +1,294 @@
+        explanation: `SphereGeometry با widthSegments=${ws} و heightSegments=${hs} شبکه‌ای از (${ws}+۱)×(${hs}+۱) رأس می‌سازد: ${r} vertex.`,
+      }));
+    } else if (kind === "planeVertices") {
+      const ws = randInt(2, 8), hs = randInt(2, 8);
+      const g = new THREE.PlaneGeometry(2, 2, ws, hs);
+      const r = g.attributes.position.count;
+      qs.push(makeMCQ({
+        topic: "هندسه‌ها", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const g = new THREE.PlaneGeometry(2, 2, ${ws}, ${hs});\nconsole.log(g.attributes.position.count);`,
+        correct: String(r),
+        wrongs: [String(ws * hs), String(ws * hs * 3), String((ws + 1) * (hs + 1) - 1)].filter((x) => x !== String(r)),
+        explanation: `PlaneGeometry با ${ws}×${hs} قطعه، شبکه (${ws}+۱)×(${hs}+۱) رأسی می‌سازد: ${r} vertex.`,
+      }));
+    } else if (kind === "boxIndex") {
+      const g = new THREE.BoxGeometry(1, 1, 1);
+      const r = g.index.count;
+      qs.push(makeMCQ({
+        topic: "هندسه‌ها", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const g = new THREE.BoxGeometry(1, 1, 1);\nconsole.log(g.index.count);`,
+        correct: String(r), wrongs: ["24", "18", "12"].filter((x) => x !== String(r)).slice(0, 3),
+        explanation: `جعبه از ۱۲ مثلث ساخته شده (۶ وجه × ۲ مثلث) و هر مثلث ۳ ایندکس دارد: ۱۲×۳=${r}.`,
+      }));
+    } else if (kind === "planeIndex") {
+      const ws = randInt(2, 6), hs = randInt(2, 6);
+      const g = new THREE.PlaneGeometry(2, 2, ws, hs);
+      const r = g.index.count;
+      qs.push(makeMCQ({
+        topic: "هندسه‌ها", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const g = new THREE.PlaneGeometry(2, 2, ${ws}, ${hs});\nconsole.log(g.index.count);`,
+        correct: String(r),
+        wrongs: [String(ws * hs * 3), String((ws + 1) * (hs + 1) * 3)].filter((x) => x !== String(r)),
+        explanation: `هر قطعه صفحه ۲ مثلث دارد: ${ws}×${hs}×۲ مثلث × ۳ ایندکس = ${r}.`,
+      }));
+    } else if (kind === "sphereIndex") {
+      const ws = randInt(4, 12), hs = randInt(4, 12);
+      const g = new THREE.SphereGeometry(1, ws, hs);
+      const r = g.index.count;
+      qs.push(makeMCQ({
+        topic: "هندسه‌ها", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const g = new THREE.SphereGeometry(1, ${ws}, ${hs});\nconsole.log(g.index.count);`,
+        correct: String(r),
+        wrongs: [String(ws * hs * 3), String(ws * hs * 9)].filter((x) => x !== String(r)),
+        explanation: `کره از ${ws}×${hs} سلول ساخته می‌شود که هر سلول تقریباً ۲ مثلث دارد؛ جمع ایندکس‌ها ${r} می‌شود.`,
+      }));
+    } else if (kind === "cylinderVertices") {
+      const rs = randInt(4, 12);
+      const g = new THREE.CylinderGeometry(1, 1, 2, rs);
+      const r = g.attributes.position.count;
+      qs.push(makeMCQ({
+        topic: "هندسه‌ها", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const g = new THREE.CylinderGeometry(1, 1, 2, ${rs});\nconsole.log(g.attributes.position.count);`,
+        correct: String(r),
+        wrongs: [String(rs * 2), String(rs * 6)].filter((x) => x !== String(r)),
+        explanation: `استوانه با radialSegments=${rs}: بدنه (${rs}+۱)×۲ رأس به‌علاوه رئوس کف‌ها؛ جمعاً ${r} vertex.`,
+      }));
+    }
+  }
+  return qs;
+}
+
+/* ================= 6) Matrix4 ================= */
+function matrixQuestions(n) {
+  const qs = [];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    const kind = pick(["identity", "translation", "length", "rotationY"]);
+    if (kind === "identity") {
+      qs.push(makeMCQ({
+        topic: "ماتریس‌ها", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const m = new THREE.Matrix4();\nconsole.log(m.elements[0]);`,
+        correct: "1", wrongs: ["0", "16", "-1"],
+        explanation: "ماتریس پیش‌فرض همانی است و عنصر اول (گوشه قطر اصلی) ۱ است.",
+      }));
+    } else if (kind === "length") {
+      qs.push(makeMCQ({
+        topic: "ماتریس‌ها", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const m = new THREE.Matrix4();\nconsole.log(m.elements.length);`,
+        correct: "16", wrongs: ["9", "12", "4"],
+        explanation: "ماتریس ۴×۴ در three.js با آرایه‌ای ۱۶ عضوی (column-major) ذخیره می‌شود.",
+      }));
+    } else if (kind === "translation") {
+      const x = randInt(1, 9), y = randInt(1, 9), z = randInt(1, 9);
+      const m = new THREE.Matrix4().makeTranslation(x, y, z);
+      const idx = pick([12, 13, 14]);
+      const r = m.elements[idx];
+      qs.push(makeMCQ({
+        topic: "ماتریس‌ها", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const m = new THREE.Matrix4().makeTranslation(${x}, ${y}, ${z});\nconsole.log(m.elements[${idx}]);`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `در ذخیره column-major، عناصر ۱۲ تا ۱۴ ستون آخر هستند و همان جابه‌جایی (translation) را نگه می‌دارند: elements[${idx}] = ${fmtNum(r)}.`,
+      }));
+    } else if (kind === "rotationY") {
+      const m = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+      const r = m.elements[0]; // cos(90°) ≈ 0
+      qs.push(makeMCQ({
+        topic: "ماتریس‌ها", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const m = new THREE.Matrix4().makeRotationY(Math.PI / 2);\nconsole.log(m.elements[0]);`,
+        correct: fmtNum(r), wrongs: ["1", "-1", "0.5"],
+        explanation: `makeRotationY(π/2) ماتریس چرخش ۹۰ درجه حول Y می‌سازد؛ عنصر [0] برابر cos(π/2) است که مقدار ${fmtNum(r)} می‌دهد (تقریباً صفر؛ خطای ممیز شناور).`,
+      }));
+    }
+  }
+  return qs;
+}
+
+/* ================= 7) Object3D / Scene ================= */
+function objectQuestions(n) {
+  const qs = [];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    const kind = pick(["children", "worldPos", "parentTransform", "traverse"]);
+    if (kind === "children") {
+      const adds = randInt(2, 5);
+      const removes = randInt(0, 1);
+      const group = new THREE.Group();
+      for (let i = 0; i < adds; i++) group.add(new THREE.Mesh());
+      if (removes) group.remove(group.children[0]);
+      const r = group.children.length;
+      qs.push(makeMCQ({
+        topic: "سلسله‌مراتب", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const group = new THREE.Group();\nfor (let i = 0; i < ${adds}; i++) {\n  group.add(new THREE.Mesh());\n}\n${removes ? 'group.remove(group.children[0]);\n' : ""}console.log(group.children.length);`,
+        correct: String(r), wrongs: [String(adds), String(adds + 1), "0"].filter((x) => x !== String(r)).slice(0, 3),
+        explanation: `add هر بار یک فرزند اضافه می‌کند${removes ? " و remove فرزند اول را حذف می‌کند" : ""}: ${adds} اضافه${removes ? " − ۱ حذف" : ""} = ${r}.`,
+      }));
+    } else if (kind === "worldPos") {
+      const px = randInt(1, 5), cx = randInt(1, 5);
+      const parent = new THREE.Object3D();
+      parent.position.set(px, 0, 0);
+      const child = new THREE.Object3D();
+      child.position.set(cx, 0, 0);
+      parent.add(child);
+      parent.updateMatrixWorld(true);
+      const wp = new THREE.Vector3();
+      child.getWorldPosition(wp);
+      qs.push(makeMCQ({
+        topic: "سلسله‌مراتب", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const parent = new THREE.Object3D();\nparent.position.set(${px}, 0, 0);\nconst child = new THREE.Object3D();\nchild.position.set(${cx}, 0, 0);\nparent.add(child);\nparent.updateMatrixWorld(true);\n\nconst wp = new THREE.Vector3();\nchild.getWorldPosition(wp);\nconsole.log(wp);`,
+        correct: fmtVec(wp), wrongs: vecDistractors(wp),
+        explanation: `مختصات جهانی = مختصات والد + مختصات محلی: x = ${px} + ${cx} = ${fmtNum(wp.x)}. فرزند نسبت به والد قرار دارد نه نسبت به دنیا.`,
+      }));
+    } else if (kind === "parentTransform") {
+      const parent = new THREE.Object3D();
+      parent.scale.setScalar(2);
+      const child = new THREE.Object3D();
+      child.position.set(3, 0, 0);
+      parent.add(child);
+      parent.updateMatrixWorld(true);
+      const wp = new THREE.Vector3();
+      child.getWorldPosition(wp);
+      qs.push(makeMCQ({
+        topic: "سلسله‌مراتب", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const parent = new THREE.Object3D();\nparent.scale.setScalar(2);\nconst child = new THREE.Object3D();\nchild.position.set(3, 0, 0);\nparent.add(child);\nparent.updateMatrixWorld(true);\n\nconst wp = new THREE.Vector3();\nchild.getWorldPosition(wp);\nconsole.log(wp);`,
+        correct: fmtVec(wp), wrongs: vecDistractors(wp),
+        explanation: `scale والد روی مختصات فرزند هم اثر می‌گذارد: ۳ × ۲ = ${fmtNum(wp.x)}. ترنسفورم والد کامل به فرزند ارث می‌رسد.`,
+      }));
+    } else if (kind === "traverse") {
+      const group = new THREE.Group();
+      const m1 = new THREE.Mesh(); const m2 = new THREE.Mesh();
+      group.add(m1); group.add(m2);
+      m1.add(new THREE.Mesh()); m1.add(new THREE.Mesh());
+      m2.add(new THREE.Mesh());
+      let count = 0;
+      group.traverse(() => count++);
+      qs.push(makeMCQ({
+        topic: "سلسله‌مراتب", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const group = new THREE.Group();\nconst m1 = new THREE.Mesh();\nconst m2 = new THREE.Mesh();\ngroup.add(m1, m2);\nm1.add(new THREE.Mesh(), new THREE.Mesh());\nm2.add(new THREE.Mesh());\n\nlet count = 0;\ngroup.traverse(() => count++);\nconsole.log(count);`,
+        correct: String(count), wrongs: ["3", "5", "2"].filter((x) => x !== String(count)).slice(0, 3),
+        explanation: `traverse روی خود شیء و همه فرزندان به‌صورت بازگشتی اجرا می‌شود: گروه + ۲ mesh + ۳ فرزند آن‌ها = ${count}.`,
+      }));
+    }
+  }
+  return qs;
+}
+
+/* ================= 8) Pure JS (evaluated for correctness) ================= */
+function jsQuestions(n) {
+  const qs = [];
+  const generators = [
+    () => {
+      const a = randInt(1, 9), b = randInt(1, 9);
+      const r = String(a + b);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log("${a}" + ${b});`,
+        correct: `"${r}"`,
+        wrongs: [String(a + b), String(a * b), `${b}${a}`],
+        explanation: `وقتی یکی از عملوندها رشته باشد، عملگر + رشته می‌سازد: "${a}" + ${b} = "${a}${b}" (الحاق)، نه جمع عددی.`,
+      });
+    },
+    () => {
+      const t = pick(["42", "''", "'0'", "'hello'", "[]", "[1]", "null"]);
+      const r = evalSafe(`typeof ${t}`);
+      const correctR = JSON.stringify(r);
+      const wrongs = ["'number'", "'string'", "'object'", "'undefined'", "'boolean'", "'null'"].filter((w) => w !== correctR).slice(0, 3);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(typeof ${t});`,
+        correct: correctR, wrongs,
+        explanation: `typeof برای مقدار ${t} رشته ${correctR} را برمی‌گرداند. نکته: typeof null هم "object" است — باگ تاریخی جاوااسکریپت.`,
+      });
+    },
+    () => {
+      const arr = [randInt(1, 5), randInt(6, 9), randInt(10, 14)];
+      const r = JSON.stringify(arr.map((x) => x * 2));
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const arr = [${arr.join(", ")}];\nconsole.log(arr.map((x) => x * 2));`,
+        correct: r,
+        wrongs: [JSON.stringify(arr), JSON.stringify(arr.map((x) => x * 3)), "undefined"],
+        explanation: `map هر عضو را در ۲ ضرب می‌کند و آرایه جدید می‌سازد؛ آرایه اصلی دست‌نخورده می‌ماند.`,
+      });
+    },
+    () => {
+      const arr = [randInt(1, 3), randInt(4, 6), randInt(7, 9), randInt(10, 12)];
+      const r = JSON.stringify(arr.slice(1, 3));
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const arr = [${arr.join(", ")}];\nconsole.log(arr.slice(1, 3));`,
+        correct: r,
+        wrongs: [JSON.stringify(arr.slice(0, 3)), JSON.stringify(arr.slice(1, 4)), JSON.stringify([arr[1], arr[2], arr[3]])],
+        explanation: `slice(1, 3) از ایندکس ۱ تا «قبل از ۳» برش می‌زند (ایندکس ۳ شامل نمی‌شود) و آرایه اصلی را تغییر نمی‌دهد.`,
+      });
+    },
+    () => {
+      const x = randInt(2, 6);
+      const r = String(x * x);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `let x = ${x};\n{\n  let x = x + 1; // ReferenceError؟\n}`,
+        correct: "خطای ReferenceError می‌دهد",
+        wrongs: [String(x + 1), String(x * x), "undefined"],
+        explanation: "در let x = x + 1 داخل بلوک، x هنوز مقداردهی نشده (Temporal Dead Zone) — ارجاع قبل از initialize خطای ReferenceError می‌دهد.",
+      });
+    },
+    () => {
+      const a = randInt(1, 4), b = randInt(5, 8);
+      const r = JSON.stringify([b, a]);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `let a = ${a};\nlet b = ${b};\n[a, b] = [b, a];\nconsole.log([a, b]);`,
+        correct: r,
+        wrongs: [JSON.stringify([a, b]), JSON.stringify([a, b, a]), "undefined"],
+        explanation: "destructuring با آرایه موقت، مقادیر را بدون متغیر کمکی جابه‌جا (swap) می‌کند.",
+      });
+    },
+    () => {
+      const n1 = randInt(1, 9);
+      const r = evalSafe(`[1, 2, ${n1}].reduce((a, b) => a + b, 0)`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log([1, 2, ${n1}].reduce((a, b) => a + b, 0));`,
+        correct: String(r),
+        wrongs: [String(r + n1), String(r - 3), "0"],
+        explanation: `reduce با مقدار اولیه ۰، همه اعضا را جمع می‌کند: 0+1+2+${n1} = ${r}.`,
+      });
+    },
+    () => {
+      const v = randInt(1, 5);
+      const r = evalSafe(`JSON.stringify({ a: ${v} })`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(JSON.stringify({ a: ${v} }));`,
+        correct: r,
+        wrongs: [`{a:${v}}`, `{"a":${v},}`, "'[object Object]'"],
+        explanation: `JSON.stringify خروجی استاندارد با کلیدهای دابل-کوتیشن می‌دهد: ${r}`,
+      });
+    },
+    () => {
+      const base = randInt(10, 50);
+      const r = evalSafe(`String(${base}).split("").length`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
