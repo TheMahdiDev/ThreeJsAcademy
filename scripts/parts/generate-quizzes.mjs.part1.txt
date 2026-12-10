@@ -312,7 +312,3 @@ function vectorQuestions(n) {
       const r = u.clone().cross(w);
       qs.push(makeMCQ({
         topic: "بردارها (Vector3)", difficulty: 3,
-      }));
-    }
-  }
-}
