@@ -1,0 +1,137 @@
+        code: `console.log(String(${base}).split("").length);`,
+        correct: String(r),
+        wrongs: [String(r + 1), String(base % 10), "1"],
+        explanation: `عدد ${base} با String() رشته می‌شود و split("") به آرایه ارقام تبدیل می‌کند: ${r} رقم.`,
+      });
+    },
+    () => {
+      const a = randInt(-5, -1), b = randInt(1, 5);
+      const r = evalSafe(`Math.max(${a}, ${b}, 0)`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(Math.max(${a}, ${b}, 0));`,
+        correct: String(r),
+        wrongs: [String(a), "0", String(a + b)],
+        explanation: `Math.max بزرگ‌ترین مقدار آرگومان‌ها را می‌دهد: ${r}.`,
+      });
+    },
+    () => {
+      const s = pick(["سلام", "abc", "three"]);
+      const r = evalSafe(`"${s}".length`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log("${s}".length);`,
+        correct: String(r),
+        wrongs: [String(r + 1), "0", String(r * 2)],
+        explanation: `length تعداد واحدهای UTF-16 رشته "${s}" را می‌دهد: ${r}.`,
+      });
+    },
+    () => {
+      const x = randInt(3, 9);
+      const r = evalSafe(`${x} % 3`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(${x} % 3);`,
+        correct: String(r),
+        wrongs: [String(r + 3), "0", String(x / 3)],
+        explanation: `% باقیمانده تقسیم است: ${x} ÷ 3 باقیمانده ${r} دارد.`,
+      });
+    },
+    () => {
+      const flag = pick([true, false]);
+      const r = evalSafe(`${flag} ? "بله" : "خیر"`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `console.log(${flag} ? "بله" : "خیر");`,
+        correct: `"${r}"`,
+        wrongs: ['"بله"', '"خیر"', "undefined"],
+        explanation: `عملگر سه‌تایی: شرط ${flag} است پس شاخه ${r} اجرا می‌شود.`,
+      });
+    },
+    () => {
+      const arr = [randInt(1, 5), randInt(6, 9)];
+      const r = evalSafe(`[...[${arr.join(",")}], ${randInt(10, 15)}].length`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const arr = [${arr.join(", ")}];\nconsole.log([...arr, ${arr.length + 2}].length);`,
+        correct: String(r),
+        wrongs: [String(arr.length), String(r + 1), "undefined"],
+        explanation: "spread اعضای آرایه را در آرایه جدید باز می‌کند؛ سپس یک عدد اضافه شده: طول نهایی = طول آرایه + ۱.",
+      });
+    },
+    () => {
+      const v = randInt(2, 8);
+      const r = evalSafe(`(function() { return typeof this; }).call(${v})`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `"use strict";\nconsole.log((function () { return typeof this; }).call(${v}));`,
+        correct: `"undefined"`,
+        wrongs: [`"number"`, `"object"`, `"global"`],
+        explanation: "در strict mode، this در فراخوانی تابع ساده undefined است — برخلاف sloppy mode که به global اشاره می‌کند.",
+      });
+    },
+    () => {
+      const n1 = randInt(1, 3), n2 = randInt(4, 6), n3 = randInt(7, 9);
+      const r = evalSafe(`[${n1}, ${n2}, ${n3}].filter((x) => x > ${n2}).length`);
+      return makeMCQ({
+        topic: "جاوااسکریپت", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const arr = [${n1}, ${n2}, ${n3}];\nconsole.log(arr.filter((x) => x > ${n2}).length);`,
+        correct: String(r),
+        wrongs: ["0", String(3), String(r + 1)],
+        explanation: `filter فقط اعضای بزرگ‌تر از ${n2} را می‌گذارد؛ تعدادشان ${r} است.`,
+      });
+    },
+  ];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    qs.push(pick(generators)());
+  }
+  return qs;
+}
+
+function evalSafe(expr) {
+  // Evaluate deterministic JS expressions to guarantee correct answers
+  return new Function(`"use strict"; return (${expr});`)();
+}
+
+/* ================= 9) Conceptual ================= */
+const CONCEPTUAL = [
+  { q: "کدام دوربین برای بازی اول‌شخص (FPS) مناسب‌تر است؟", a: "PerspectiveCamera", w: ["OrthographicCamera", "ArrayCamera", "StereoCamera"], e: "دوربین پرسپکتیو مانند چشم انسان دور را کوچک‌تر نشان می‌دهد؛ برای دنیای واقعی‌گرا استفاده می‌شود.", d: 1 },
+  { q: "ترتیب پیش‌فرض محورهای چرخش (rotation.order) در Three.js چیست؟", a: "'XYZ'", w: ["'ZYX'", "'YXZ'", "'ABC'"], e: "پیش‌فرض 'XYZ' است یعنی اول حول X، بعد Y و بعد Z می‌چرخد؛ با rotation.order قابل تغییر است.", d: 2 },
+  { q: "کدام متریال به نور حساس نیست؟", a: "MeshBasicMaterial", w: ["MeshStandardMaterial", "MeshLambertMaterial", "MeshPhongMaterial"], e: "MeshBasicMaterial رنگ تخت بدون نور می‌کشد — برای UI و عناصر بدون نیاز به سایه/نور عالی است.", d: 1 },
+  { q: "برای رندر واقع‌گرایانه PBR پیش‌فرض کدام متریال است؟", a: "MeshStandardMaterial", w: ["MeshBasicMaterial", "MeshNormalMaterial", "LineBasicMaterial"], e: "MeshStandardMaterial با metalness و roughness مدل فیزیکی نور را پیاده می‌کند.", d: 1 },
+  { q: "واحد زاویه در همه چرخش‌های Three.js چیست؟", a: "رادیان", w: ["درجه", "گراد", "پیوسته نسبی"], e: "همه rotation ها با رادیان کار می‌کنند؛ از THREE.MathUtils.degToRad برای تبدیل استفاده کن.", d: 1 },
+  { q: "کلاس والد مشترک Mesh، Light و Camera چیست؟", a: "Object3D", w: ["Entity", "Node", "Transform"], e: "همه از Object3D به ارث می‌رسند و position/rotation/scale و قابلیت والد-فرزند دارند.", d: 1 },
+  { q: "متد add روی Object3D چه مقداری برمی‌گرداند؟", a: "خود شیء (this)", w: ["undefined", "آرایه فرزندان", "تعداد فرزندان"], e: "add مقدار this را برمی‌گرداند و به همین دلیل می‌توان صداها را زنجیر کرد.", d: 2 },
+  { q: "فرمت استاندارد مدل‌های سه‌بعدی در وب کدام است؟", a: "glTF / GLB", w: ["FBX", "OBJ", "Blend"], e: "glTF استاندارد Khronos است؛ سبک، سریع و با پشتیبانی PBR و انیمیشن.", d: 1 },
+  { q: "DRACOLoader چه چیزی را فشرده می‌کند؟", a: "داده هندسه (vertex ها)", w: ["فایل‌های صوتی", "شیدرها", "فایل HTML"], e: "DRACO فشرده‌ساز هندسه است و حجم مدل‌ها را تا حدود ۹۰٪ کاهش می‌دهد.", d: 2 },
+  { q: "چرا برای حلقه انیمیشن از requestAnimationFrame استفاده می‌شود؟", a: "همگام با نرخ رفرش نمایشگر است و در تب غیرفعال متوقف می‌شود", w: ["سریع‌تر از setInterval است چون CPU بیشتر مصرف می‌کند", "تنها راه رندر WebGL است", "چون GPU را مستقیم کنترل می‌کند"], e: "rAF با رفرش نمایشگر هماهنگ است و وقتی تب پنهان است متوقف می‌شود — هم پرفورمنس هم باتری.", d: 1 },
+  { q: "استفاده از delta time در حلقه انیمیشن چه مشکلی را حل می‌کند؟", a: "وابستگی سرعت انیمیشن به فریم‌ریت دستگاه", w: ["نشتی حافظه", "خطای بافر عمق", "فلیکر اولین فریم"], e: "بدون delta، روی مانیتور ۱۴۴ هرتز انیمیشن ۲.۴ برابر سریع‌تر از ۶۰ هرتز اجرا می‌شود.", d: 1 },
+  { q: "چرا باید controls.update() را در حلقه انیمیشن صدا بزنی؟", a: "برای اعمال damping و مقادیر تغییرکرده کنترل‌ها", w: ["برای رندر مجدد صحنه", "برای کالیبراسیون ماوس", "فقط یک‌بار در ابتدا لازم است"], e: "با enableDamping=true، controls هر فریم باید update شود تا حرکت نرم اعمال شود.", d: 2 },
+  { q: "کدام نورها توانایی ساخت سایه دارند؟", a: "DirectionalLight، PointLight و SpotLight", w: ["فقط AmbientLight", "همه نورها بجز Directional", "فقط HemisphereLight"], e: "نورهای دارای جهت/موقعیت سایه می‌سازند؛ Ambient و Hemisphere اصلاً سایه نمی‌سازند.", d: 2 },
+  { q: "AmbientLight چه سایه‌ای می‌سازد؟", a: "هیچ سایه‌ای", w: ["سایه نرم", "سایه تیز", "سایه رنگی"], e: "نور محیطی از همه جهات با شدت برابر می‌تابد و جهت سایه‌ای ندارد.", d: 1 },
+  { q: "بزرگ‌تر کردن light.shadow.mapSize چه اثری دارد؟", a: "کیفیت سایه بالاتر و هزینه GPU بیشتر", w: ["سایه‌ها سریع‌تر می‌شوند", "سایه‌ها حذف می‌شوند", "رنگ سایه تغییر می‌کند"], e: "مپ سایه با رزولوشن بالاتر دقیق‌تر ولی گران‌تر است؛ روی موبایل معمولاً کاهش می‌دهند.", d: 2 },
+  { q: "position یک شیء نسبت به چه چیزی است؟", a: "والدش", w: ["همیشه مرکز دنیا", "دوربین", "نزدیک‌ترین mesh"], e: "ترنسفورم‌ها محلی (نسبت به والد) هستند؛ getWorldPosition مختصات جهانی را می‌دهد.", d: 1 },
+  { q: "getWorldPosition چه می‌دهد؟", a: "مختصات شیء با احتساب همه والدین", w: ["مختصات محلی", "موقعیت دوربین", "مرکز بوندينگ‌باکس"], e: "برای مختصات جهانی باید ماتریس‌ها به‌روز باشند (رندر یا updateMatrixWorld).", d: 2 },
+  { q: "Points هر vertex را چطور می‌کشد؟", a: "یک مربع کوچک رو به دوربین", w: ["یک کره", "یک مثلث", "یک خط"], e: "Points ساده سریع‌ترین شکل ذره است؛ برای شکل‌های دیگر باید شیدر یا تکسچر بدهی.", d: 2 },
+  { q: "sizeAttenuation=true در PointsMaterial چه می‌کند؟", a: "ذرات دورتر کوچک‌تر دیده می‌شوند", w: ["همه ذرات یک اندازه می‌شوند", "ذرات چشمک می‌زنند", "اندازه ذرات با FPS تنظیم می‌شود"], e: "شبیه دنیای واقعی: ذرات دور کوچک‌ترند. با false همه یک اندازه ثابت دارند.", d: 2 },
+  { q: "THREE.AdditiveBlending چه اثری دارد؟", a: "رنگ‌ها جمع می‌شوند و نواحی پرتکرار روشن‌تر (درخشش) می‌شوند", w: ["رنگ‌ها ضرب می‌شوند", "شفافیت حذف می‌شود", "لبه‌ها تیز می‌شوند"], e: "در کهکشان‌ساز با AdditiveBlending قلب کهکشان طبیعی می‌درخشد.", d: 2 },
+  { q: "چرا در ذرات depthWrite=false گذاشته می‌شود؟", a: "تا ترتیب رندر ذرات شفاف مشکل‌ساز نشود", w: ["برای افزایش FPS همیشه", "چون ذرات نور ندارند", "برای فعال‌سازی سایه"], e: "ذرات شفاف باید بدون نوشتن عمق رندر شوند وگرنه ذرات پشتی حذف می‌شوند.", d: 3 },
+  { q: "uniform در شیدر چیست؟", a: "متغیری که از JS به همه اجراهای GPU فرستاده می‌شود", w: ["متغیر محلی هر vertex", "تابع کمکی GLSL", "نوعی تکسچر"], e: "مثل uTime: هر فریم از JS آپدیت می‌شود و در تمام vertex/fragment ها یکسان است.", d: 2 },
+  { q: "varying در شیدر برای چیست؟", a: "انتقال داده از vertex shader به fragment shader با میان‌یابی", w: ["ارسال داده به CPU", "تعریف ثابت‌ها", "کنترل transparency"], e: "مقدار varying بین vertex های مثلث درون‌یابی می‌شود و به fragment می‌رسد.", d: 2 },
+  { q: "gl_Position در vertex shader چه نقشی دارد؟", a: "موقعیت نهایی vertex در فضای کلیپ", w: ["رنگ پیکسل", "اندازه ذره", "ماتریس مدل"], e: "خروجی اجباری vertex shader است: معمولاً projectionMatrix × modelViewMatrix × position.", d: 2 },
+  { q: "gl_FragColor چه چیزی را تعیین می‌کند؟", a: "رنگ نهایی پیکسل", w: ["عمق پیکسل", "موقعیت vertex", "نور محیط"], e: "خروجی fragment shader همان رنگ پیکسل است.", d: 1 },
+  { q: "EffectComposer برای چیست؟", a: "اعمال زنجیره‌ای افکت‌های پس‌پردازش روی رندر", w: ["کامپایل سریع‌تر شیدرها", "لود مدل", "ساخت تکسچر procedural"], e: "رندر به‌جای مستقیم روی صفحه، به پاس‌ها (مثل Bloom) می‌رود و خروجی نهایی ساخته می‌شود.", d: 2 },
+  { q: "OutputPass معمولاً کجا قرار می‌گیرد؟", a: "آخر زنجیره پاس‌ها", w: ["اول زنجیره", "وسط زنجیره", "لازم نیست"], e: "پاس خروجی رنگ را به فضای sRGB صحیح تبدیل می‌کند و باید آخر باشد.", d: 2 },
+  { q: "پارامتر threshold در UnrealBloomPass چه می‌کند؟", a: "فقط پیکسل‌های روشن‌تر از آستانه می‌درخشند", w: ["شدت کلی درخشش", "شعاع پخش", "رنگ درخشش"], e: "سه پارامتر bloom: strength (شدت)، radius (پخش)، threshold (آستانه روشنایی).", d: 2 },
+  { q: "Draw call چیست؟", a: "یک فراخوانی از CPU به GPU برای کشیدن مجموعه‌ای از مثلث‌ها", w: ["نوعی شیدر", "فرمت مدل", "باگ گرافیکی"], e: "هر mesh جدا یک draw call می‌گیرد؛ هزاران mesh کوچک یعنی هزاران درخواست — گلوگاه اصلی.", d: 2 },
+  { q: "مزیت اصلی InstancedMesh چیست؟", a: "رندر هزاران نسخه از یک هندسه با یک draw call", w: ["کاهش حجم فایل مدل", "افزایش دقت سایه", "پشتیبانی از فیزیک"], e: "با setMatrixAt هر نمونه ماتریس خودش را دارد؛ همه در یک درخواست کشیده می‌شوند.", d: 2 },
+  { q: "renderer.info.render.calls چه چیزی را نشان می‌دهد؟", a: "تعداد draw call های فریم جاری", w: ["تعداد فریم‌ها بر ثانیه", "حجم تکسچرها", "تعداد شیدرهای کامپایل‌شده"], e: "برای پیدا کردن گلوگاه پرفورمنس، شمارش draw call ها اولین قدم است.", d: 2 },
+  { q: "frustum culling چیست؟", a: "رندر نکردن اشیاء خارج از مخروط دید دوربین", w: ["حذف اشیاء پشت اشیاء دیگر همیشه", "کاهش تکسچرها", "فشرده‌سازی هندسه"], e: "Three.js به‌طور خودکار بر اساس boundingSphere هر شیء این کار را انجام می‌دهد.", d: 2 },
