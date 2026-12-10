@@ -1,0 +1,314 @@
+/**
+ * Generates exactly 1000 Persian four-choice quizzes for Three.js Academy.
+ * All computed answers are evaluated with the real three.js library in Node,
+ * so no answer is invented. Output: public/data/quizzes.json
+ */
+import { createRequire } from "module";
+import { writeFileSync, mkdirSync } from "fs";
+
+const require = createRequire(import.meta.url);
+const THREE = require("three");
+
+/* ---------- seeded RNG for reproducible output ---------- */
+function mulberry32(seed) {
+  return function () {
+    let t = (seed += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = mulberry32(1400);
+const randInt = (min, max) => min + Math.floor(rnd() * (max - min + 1));
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+
+/* ---------- formatting helpers ---------- */
+function fmtNum(v) {
+  if (!isFinite(v)) return String(v);
+  if (Math.abs(v) < 1e-9) return "0";
+  const r = Math.round(v * 100) / 100;
+  if (Number.isInteger(r)) return String(r);
+  return String(r);
+}
+const fmtVec = (v) => `(${fmtNum(v.x)}, ${fmtNum(v.y)}, ${fmtNum(v.z)})`;
+const fmtQuat = (q) => `(x: ${fmtNum(q.x)}, y: ${fmtNum(q.y)}, z: ${fmtNum(q.z)}, w: ${fmtNum(q.w)})`;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ---------- generic distractor builders ---------- */
+function vecDistractors(correct) {
+  const out = new Set();
+  const candidates = [
+    `(${fmtNum(-correct.x)}, ${fmtNum(correct.y)}, ${fmtNum(correct.z)})`,
+    `(${fmtNum(correct.x)}, ${fmtNum(-correct.y)}, ${fmtNum(correct.z)})`,
+    `(${fmtNum(correct.x)}, ${fmtNum(correct.y)}, ${fmtNum(-correct.z)})`,
+    `(${fmtNum(correct.y)}, ${fmtNum(correct.x)}, ${fmtNum(correct.z)})`,
+    `(${fmtNum(correct.x)}, ${fmtNum(correct.z)}, ${fmtNum(correct.y)})`,
+    `(${fmtNum(correct.x + 1)}, ${fmtNum(correct.y)}, ${fmtNum(correct.z)})`,
+    `(${fmtNum(correct.x)}, ${fmtNum(correct.y + 1)}, ${fmtNum(correct.z + 1)})`,
+    `(${fmtNum(correct.x * 2)}, ${fmtNum(correct.y * 2)}, ${fmtNum(correct.z * 2)})`,
+    `(${fmtNum(correct.x)}, ${fmtNum(correct.y)}, ${fmtNum(correct.z + 1)})`,
+    `(${fmtNum(correct.x - 1)}, ${fmtNum(correct.y + 1)}, ${fmtNum(correct.z)})`,
+    `(${fmtNum(-correct.x)}, ${fmtNum(-correct.y)}, ${fmtNum(-correct.z)})`,
+    `(${fmtNum(correct.z)}, ${fmtNum(correct.y)}, ${fmtNum(correct.x)})`,
+  ];
+  const cs = fmtVec(correct);
+  for (const c of candidates) {
+    if (c !== cs && !out.has(c)) out.add(c);
+    if (out.size === 3) break;
+  }
+  return [...out];
+}
+
+function numDistractors(correct) {
+  const out = new Set();
+  const cs = fmtNum(correct);
+  const candidates = [
+    fmtNum(correct + 1), fmtNum(correct - 1), fmtNum(correct * 2),
+    fmtNum(correct / 2), fmtNum(-correct), fmtNum(correct + 2),
+    fmtNum(correct + 0.5), fmtNum(correct * -1 + 1), fmtNum(Math.round(correct) + 1),
+  ];
+  for (const c of candidates) {
+    if (c !== cs && !out.has(c)) out.add(c);
+    if (out.size === 3) break;
+  }
+  return [...out];
+}
+
+function perturbOptions(correct, wrongs) {
+  const seen = new Set([String(correct)]);
+  const out = [];
+  for (const w of wrongs) {
+    const s = String(w);
+    if (!seen.has(s)) {
+      seen.add(s);
+      out.push(s);
+    }
+    if (out.length === 3) break;
+  }
+  if (out.length < 3) {
+    const c = String(correct);
+    let pool = [];
+    const qm = c.match(/^\(x: (.*), y: (.*), z: (.*), w: (.*)\)$/);
+    const vm = c.match(/^\((.*), (.*), (.*)\)$/);
+    if (qm) {
+      const [x, y, z, w] = [qm[1], qm[2], qm[3], qm[4]].map(Number);
+      pool = [
+        `(x: ${fmtNum(w)}, y: ${fmtNum(y)}, z: ${fmtNum(z)}, w: ${fmtNum(x)})`,
+        `(x: ${fmtNum(x)}, y: ${fmtNum(z)}, z: ${fmtNum(y)}, w: ${fmtNum(w)})`,
+        `(x: ${fmtNum(x)}, y: ${fmtNum(y)}, z: ${fmtNum(w)}, w: ${fmtNum(z)})`,
+        `(x: ${fmtNum(x)}, y: ${fmtNum(y)}, z: ${fmtNum(z * 2)}, w: ${fmtNum(w)})`,
+        `(x: ${fmtNum(x)}, y: ${fmtNum(y)}, z: ${fmtNum(z)}, w: ${fmtNum(w + 0.71)})`,
+        `(x: ${fmtNum(-x)}, y: ${fmtNum(-y)}, z: ${fmtNum(-z)}, w: ${fmtNum(-w)})`,
+        `(x: ${fmtNum(x)}, y: ${fmtNum(y)}, z: ${fmtNum(z)}, w: ${fmtNum(w * 2)})`,
+        `(x: ${fmtNum(x)}, y: ${fmtNum(-y)}, z: ${fmtNum(z)}, w: ${fmtNum(w)})`,
+      ].filter((s) => s !== c);
+    } else if (vm) {
+      const [x, y, z] = vm.slice(1).map(Number);
+      pool = [
+        `(${fmtNum(-x)}, ${fmtNum(y)}, ${fmtNum(z)})`,
+        `(${fmtNum(x)}, ${fmtNum(-y)}, ${fmtNum(z)})`,
+        `(${fmtNum(x)}, ${fmtNum(y)}, ${fmtNum(-z)})`,
+        `(${fmtNum(y)}, ${fmtNum(x)}, ${fmtNum(z)})`,
+        `(${fmtNum(x + 1)}, ${fmtNum(y)}, ${fmtNum(z)})`,
+        `(${fmtNum(x)}, ${fmtNum(y + 1)}, ${fmtNum(z - 1)})`,
+        `(${fmtNum(x * 2)}, ${fmtNum(y)}, ${fmtNum(z)})`,
+        `(${fmtNum(-x)}, ${fmtNum(-y)}, ${fmtNum(-z)})`,
+        `(${fmtNum(z)}, ${fmtNum(y)}, ${fmtNum(x)})`,
+      ];
+    } else if (/^-?\d+(\.\d+)?$/.test(c)) {
+      const n = Number(c);
+      pool = [n + 1, n - 1, n * 2, -n, n + 2, Math.abs(n) + 1, n / 2].map((v) => fmtNum(v));
+    } else if (/^".*"$/.test(c)) {
+      pool = ["undefined", "0", "null", "NaN", '""', "خطا می‌دهد", "true"];
+    } else {
+      pool = ["undefined", "null", "خطا می‌دهد", "0"];
+    }
+    for (const p of pool) {
+      const s = String(p);
+      if (!seen.has(s)) {
+        seen.add(s);
+        out.push(s);
+      }
+      if (out.length === 3) break;
+    }
+  }
+  if (out.length < 3) throw new Error("cannot build 3 unique wrongs for: " + correct);
+  return out;
+}
+
+function makeMCQ({ topic, difficulty, question, code, correct, wrongs, explanation }) {
+  const safeWrongs = perturbOptions(correct, wrongs);
+  const options = shuffle([String(correct), ...safeWrongs]);
+  return {
+    id: 0,
+    topic,
+    difficulty,
+    question,
+    code: code.trim(),
+    options,
+    answer: options.indexOf(String(correct)),
+    explanation,
+  };
+}
+
+/* ================= 1) Vector3 questions ================= */
+function vectorQuestions(n) {
+  const qs = [];
+  let guard = 0;
+  while (qs.length < n && guard++ < n * 10) {
+    const a = new THREE.Vector3(randInt(-5, 5), randInt(-5, 5), randInt(-5, 5));
+    const b = new THREE.Vector3(randInt(-5, 5), randInt(-5, 5), randInt(-5, 5));
+    const kind = pick(["add", "add3", "sub", "mulScalar", "divScalar", "negate", "lerp", "min", "max", "addScaled", "length", "lengthSq", "distance", "dot", "cross", "normalize"]);
+
+    if (kind === "add") {
+      const r = a.clone().add(b);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\nconst b = new THREE.Vector3(${b.x}, ${b.y}, ${b.z});\n\na.add(b);\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `متد add جمع برداری مؤلفه‌به‌مؤلفه است: x: ${a.x} + (${b.x}) = ${fmtNum(r.x)}، y: ${a.y} + (${b.y}) = ${fmtNum(r.y)}، z: ${a.z} + (${b.z}) = ${fmtNum(r.z)}. توجه: add شیء a را درجا تغییر می‌دهد.`,
+      }));
+    } else if (kind === "add3") {
+      const c = new THREE.Vector3(randInt(-5, 5), randInt(-5, 5), randInt(-5, 5));
+      const r = a.clone().add(b).add(c);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\nconst b = new THREE.Vector3(${b.x}, ${b.y}, ${b.z});\nconst c = new THREE.Vector3(${c.x}, ${c.y}, ${c.z});\n\nconst result = a.clone().add(b).add(c);\nconsole.log(result);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `زنجیره add ها مؤلفه‌به‌مؤلفه جمع می‌کند: (${a.x}+${b.x}+${c.x}, ${a.y}+${b.y}+${c.y}, ${a.z}+${b.z}+${c.z}) و چون از clone استفاده شد، a دست‌نخورده می‌ماند.`,
+      }));
+    } else if (kind === "sub") {
+      const r = a.clone().sub(b);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\nconst b = new THREE.Vector3(${b.x}, ${b.y}, ${b.z});\n\na.sub(b);\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `sub تفریق برداری مؤلفه‌به‌مؤلفه است: (${a.x}−(${b.x}), ${a.y}−(${b.y}), ${a.z}−(${b.z})). ترتیب مهم است: a منهای b.`,
+      }));
+    } else if (kind === "mulScalar") {
+      const k = randInt(2, 4);
+      const r = a.clone().multiplyScalar(k);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\n\na.multiplyScalar(${k});\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `multiplyScalar هر مؤلفه را در عدد ضرب می‌کند: هر مؤلفه × ${k}؛ جهت بردار ثابت می‌ماند و فقط طولش ${k} برابر می‌شود.`,
+      }));
+    } else if (kind === "divScalar") {
+      const k = pick([2, 4]);
+      const r = a.clone().divideScalar(k);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\n\na.divideScalar(${k});\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `divideScalar هر مؤلفه را بر ${k} تقسیم می‌کند؛ طول بردار یک‌${k === 2 ? "دوم" : k === 4 ? "چهارم" : ""} می‌شود.`,
+      }));
+    } else if (kind === "negate") {
+      const r = a.clone().negate();
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 1,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\n\na.negate();\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `negate علامت هر سه مؤلفه را برعکس می‌کند؛ بردار همان بردار با جهت مخالف است.`,
+      }));
+    } else if (kind === "lerp") {
+      const t = pick([0.25, 0.5, 0.75]);
+      const r = a.clone().lerp(b, t);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\nconst b = new THREE.Vector3(${b.x}, ${b.y}, ${b.z});\n\na.lerp(b, ${t});\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `lerp بین دو بردار میان‌یابی می‌کند: result = a + (b − a) × ${t}. یعنی ${t === 0.5 ? "دقیقاً وسط راه" : `${t * 100}٪ راه به سمت b`}.`,
+      }));
+    } else if (kind === "min") {
+      const r = a.clone().min(b);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\nconst b = new THREE.Vector3(${b.x}, ${b.y}, ${b.z});\n\na.min(b);\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `min هر مؤلفه را با مؤلفه متناظر b مقایسه و مقدار کوچک‌تر را نگه می‌دارد — مقایسه مؤلفه‌به‌مؤلفه است نه کل بردار.`,
+      }));
+    } else if (kind === "max") {
+      const r = a.clone().max(b);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\nconst b = new THREE.Vector3(${b.x}, ${b.y}, ${b.z});\n\na.max(b);\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `max برعکس min است: از هر جفت مؤلفه، مقدار بزرگ‌تر انتخاب می‌شود.`,
+      }));
+    } else if (kind === "addScaled") {
+      const k = randInt(2, 3);
+      const r = a.clone().addScaledVector(b, k);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const a = new THREE.Vector3(${a.x}, ${a.y}, ${a.z});\nconst b = new THREE.Vector3(${b.x}, ${b.y}, ${b.z});\n\na.addScaledVector(b, ${k});\nconsole.log(a);`,
+        correct: fmtVec(r), wrongs: vecDistractors(r),
+        explanation: `addScaledVector(b, k) معادل a += b × ${k} است؛ در یک گام جمع و ضرب اسکالر انجام می‌شود.`,
+      }));
+    } else if (kind === "length") {
+      // use 3-4-5 style vectors
+      const v = new THREE.Vector3(pick([3, 6]), pick([4, 8]), 0);
+      const r = v.length();
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const v = new THREE.Vector3(${v.x}, ${v.y}, ${v.z});\n\nconsole.log(v.length());`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `length از قضیه فیثاغورس سه‌بعدی حساب می‌شود: √(${v.x}² + ${v.y}² + ${v.z}²) = ${fmtNum(r)}.`,
+      }));
+    } else if (kind === "lengthSq") {
+      const v = new THREE.Vector3(randInt(1, 4), randInt(1, 4), 0);
+      const r = v.lengthSq();
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const v = new THREE.Vector3(${v.x}, ${v.y}, ${v.z});\n\nconsole.log(v.lengthSq());`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `lengthSq همان √ طول بدون ریشه است: ${v.x}² + ${v.y}² + ${v.z}² = ${fmtNum(r)}. برای مقایسه فاصله‌ها سریع‌تر از length است چون ریشه نمی‌گیرد.`,
+      }));
+    } else if (kind === "distance") {
+      const p = new THREE.Vector3(0, 0, 0);
+      const q = new THREE.Vector3(pick([3]), pick([4]), 0);
+      const r = p.distanceTo(q);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 2,
+        question: "خروجی کد زیر چیست؟",
+        code: `const p = new THREE.Vector3(0, 0, 0);\nconst q = new THREE.Vector3(${q.x}, ${q.y}, ${q.z});\n\nconsole.log(p.distanceTo(q));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `distanceTo فاصله اقلیدسی بین دو نقطه است: √(${q.x}² + ${q.y}²) = ${fmtNum(r)}.`,
+      }));
+    } else if (kind === "dot") {
+      const u = new THREE.Vector3(pick([1, -1, 2]), pick([0, 2, -3]), 0);
+      const w = new THREE.Vector3(pick([0, 1, 3]), pick([1, 0, 2]), 0);
+      const r = u.dot(w);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 3,
+        question: "خروجی کد زیر چیست؟",
+        code: `const u = new THREE.Vector3(${u.x}, ${u.y}, ${u.z});\nconst w = new THREE.Vector3(${w.x}, ${w.y}, ${w.z});\n\nconsole.log(u.dot(w));`,
+        correct: fmtNum(r), wrongs: numDistractors(r),
+        explanation: `dot (ضرب داخلی) جمع حاصل‌ضرب مؤلفه‌هاست: ${u.x}×${w.x} + ${u.y}×${w.y} + ${u.z}×${w.z} = ${fmtNum(r)}. صفر یعنی دو بردار عمودند.`,
+      }));
+    } else if (kind === "cross") {
+      const u = new THREE.Vector3(pick([1, 2, -1]), pick([0, 1]), 0);
+      const w = new THREE.Vector3(0, pick([1, -2]), pick([1, 3]));
+      const r = u.clone().cross(w);
+      qs.push(makeMCQ({
+        topic: "بردارها (Vector3)", difficulty: 3,
