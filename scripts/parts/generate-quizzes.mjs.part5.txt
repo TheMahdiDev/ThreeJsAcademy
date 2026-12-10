@@ -1,0 +1,101 @@
+  { q: "LOD (Level of Detail) چه می‌کند؟", a: "با دور شدن از شیء، نسخه سبک‌تر آن رندر می‌شود", w: ["رزولوشن صفحه را کم می‌کند", "سایه را خاموش می‌کند", "FPS را محدود می‌کند"], e: "کلاس LOD می‌تواند چند نسخه با دقت متفاوت برای فاصله‌های مختلف داشته باشد.", d: 2 },
+  { q: "در cannon-es، mass: 0 برای یک Body یعنی؟", a: "جسم استاتیک است و حرکت نمی‌کند", w: ["جسم بی‌وزن و پرنده", "جسم سریع", "خطای شبیه‌سازی"], e: "اجسام استاتیک (زمین، دیوار) mass صفر دارند؛ اجسام متحرک mass مثبت.", d: 2 },
+  { q: "world.step() در cannon-es چه می‌کند؟", a: "شبیه‌سازی فیزیک را یک گام جلو می‌برد", w: ["رندر صحنه", "لود مدل", "تغییر گرانش"], e: "هر فریم باید step صدا بزنی تا فیزیک پیش برود و بعد موقعیت‌ها را به mesh ها کپی کنی.", d: 1 },
+  { q: "همگام‌سازی mesh با body فیزیکی چطور انجام می‌شود؟", a: "کپی position و quaternion از body به mesh هر فریم", w: ["کپی از mesh به body", "اشتراک حافظه خودکار", "با اتصال event"], e: "دنیای فیزیک و دنیای گرافیک جدا هستند؛ سینک دستی هر فریم لازم است.", d: 2 },
+  { q: "React Three Fiber چیست؟", a: "رندرکننده React برای Three.js با رویکرد اعلانی", w: ["موتور فیزیک", "فرمت مدل", "جایگزین WebGL"], e: "با JSX اشیاء سه‌بعدی می‌سازی؛ بیش از ۳۴ هزار ستاره گیتهاب دارد.", d: 1 },
+  { q: "drei چه چیزی است؟", a: "مجموعه helper های آماده برای R3F", w: ["موتور رندر جدید", "فرمت فشرده‌سازی", "ادیتور سه‌بعدی"], e: "OrbitControls، Environment، Text، Float و ده‌ها کامپوننت آماده در drei هست.", d: 1 },
+  { q: "useFrame در R3F چه می‌کند؟", a: "هر فریم یک callback اجرا می‌کند (معادل حلقه انیمیشن)", w: ["فقط یک‌بار اجرا می‌شود", "رویداد کلیک می‌گیرد", "مدل لود می‌کند"], e: "داخل useFrame به state و delta دسترسی داری و انیمیشن را آپدیت می‌کنی.", d: 1 },
+  { q: "glTF چه لقبی در صنعت دارد؟", a: "«JPEG دنیای سه‌بعدی»", w: ["«MP4 گرافیک»", "«ZIP مدل‌ها»", "«PNG متریال»"], e: "به‌خاطر سبکی و استاندارد بودن، glTF را JPEG سه‌بعدی می‌نامند.", d: 1 },
+  { q: "لود تکسچر با TextureLoader چه نوع عملیاتی است؟", a: "غیرهمزمان با callback یا Promise", w: ["همگزمان و فوری", "فقط با await ممکن", "بدون خطا همیشه"], e: "لود تصویر زمان می‌برد؛ در callback دوم یا با manager آمادگی را مدیریت کن.", d: 1 },
+  { q: "colorSpace تکسچر رنگی (map) باید چه باشد؟", a: "THREE.SRGBColorSpace", w: ["LinearSRGBColorSpace", "RGBColorSpace بدون تنظیم", "هیچ فرقی ندارد"], e: "تصاویر رنگی sRGB هستند؛ بدون این تنظیم رنگ‌ها تیره/اشتباه می‌شوند. تکسچرهای داده‌ای مثل normalMap خطی می‌مانند.", d: 3 },
+  { q: "RepeatWrapping چه می‌کند؟", a: "تکسچر خارج بازه UV تکرار می‌شود", w: ["تکسچر را آینه می‌کند همیشه", "رنگ حاشیه ثابت می‌ماند", "تکسچر را می‌چرخاند"], e: "برای کف‌ها با repeat.set(4,4) لازم است تا تکسچر کاشی‌کاری شود.", d: 2 },
+  { q: "anisotropy بالا چه را بهتر می‌کند؟", a: "وضوح تکسچر در نمای مایل/کف‌ها", w: ["سرعت لود", "حافظه مصرفی", "دقت سایه"], e: "برای زمین و دیوارها که در زاویه دیده می‌شوند، anisotropy کیفیت را چشمگیر بالا می‌برد.", d: 3 },
+  { q: "mipmap چیست؟", a: "نسخه‌های کوچک‌شده تکسچر برای فاصله‌های دور", w: ["نوعی فیلتر براقی", "بافر عمق", "شیدر آماده"], e: "GPU در فاصله دور از نسخه کوچک استفاده می‌کند تا نویز کاهش یابد؛ پیش‌فرض فعال است.", d: 2 },
+  { q: "چرا ابعاد تکسچر بهتر است توان ۲ باشد؟", a: "برای ساخت درست mipmap و فشرده‌سازی", w: ["فقط زیبایی کد", "چون GPU فقط توان ۲ می‌پذیرد", "برای سرو در CDN"], e: "۲۵۶، ۵۱۲، ۱۰۲۴، ۲۰۴۸… ابعاد استاندارد کارآمد GPU هستند.", d: 2 },
+  { q: "near و far در PerspectiveCamera چه تعریفی دارند؟", a: "محدوده فاصله‌ای که رندر می‌شود (پس و پیش از آن برش می‌خورد)", w: ["حدود زوم", "اندازه‌های عجیب تصویر", "فاصله نور"], e: "اشیاء نزدیک‌تر از near یا دورتر از far دیده نمی‌شوند (clipping).", d: 1 },
+  { q: "بازه near..far خیلی بزرگ چه مشکلی می‌سازد؟", a: "کاهش دقت بافر عمق و z-fighting", w: ["کند شدن لود صفحه", "کاهش FPS چشمگیر همیشه", "خطای حافظه GPU"], e: "دقت عمق در بازه پخش می‌شود؛ بازه منطقی و کوچک انتخاب کن.", d: 3 },
+  { q: "واحد fov در PerspectiveCamera چیست؟", a: "درجه", w: ["رادیان", "پیکسل", "نسبت"], e: "برخلاف چرخش‌ها، fov با درجه تعریف می‌شود (مقدار معمول ۵۰ تا ۷۵).", d: 2 },
+  { q: "camera.lookAt(0, 0, 0) چه می‌کند؟", a: "جهت دوربین را به سمت نقطه هدف می‌چرخاند", w: ["دوربین را جابه‌جا می‌کند", "fov را تغییر می‌دهد", "دوربین را قفل می‌کند"], e: "فقط چرخش؛ برای پیگیری مداوم باید هر بار بعد از حرکت صدا بزنی.", d: 1 },
+  { q: "قبل از intersectObjects، مختصات ماوس باید به چه چیزی تبدیل شود؟", a: "فضای نرمال دستگاه (NDC) از -1 تا 1", w: ["متر", "درجه", "رادیان"], e: "pointer.x = (clientX/width)*2 - 1 و y با علامت برعکس به همین شکل.", d: 2 },
+  { q: "پارامتر recursive=true در intersectObjects چه می‌کند؟", a: "فرزندان هر شیء هم بررسی می‌شوند", w: ["برخورد از پشت هم دیده می‌شود", "پرتو ناتمام می‌ماند", "فقط نزدیک‌ترین برمی‌گردد"], e: "برای مدل‌های گروه‌بندی‌شده ضروری است؛ وگرنه فقط خود لیست اصلی چک می‌شود.", d: 2 },
+  { q: "ترتیب نتایج intersectObjects چگونه است؟", a: "از نزدیک‌ترین به دورترین بر اساس فاصله", w: ["به ترتیب اضافه شدن", "تصادفی", "بر اساس نام"], e: "hits[0] همیشه نزدیک‌ترین برخورد است.", d: 2 },
+  { q: "wireframe=true برای چیست؟", a: "دیدن ساختار مثلثی هندسه", w: ["فعال‌سازی شفافیت", "کاهش حجم فایل", "افزایش FPS"], e: "ابزار دیباگ عالی برای دیدن توزیع vertex ها و مثلث‌ها.", d: 1 },
+  { q: "کجا side: DoubleSide لازم می‌شود؟", a: "هندسه‌های باز مثل Plane یا سطوح شفاف", w: ["همه مکعب‌ها", "فقط کره‌ها", "هرگز لازم نیست"], e: "پیش‌فرض FrontSide فقط وجه رو به دوربین را می‌کشد؛ صفحه از پشت نامرئی می‌شود.", d: 2 },
+  { q: "MeshPhysicalMaterial نسبت به Standard چه اضافه دارد؟", a: "transmission، شیشه و لاک فیزیکی", w: ["هیچ", "سرعت بیشتر", "سایه دقیق‌تر"], e: "برای شیشه، مایعات و سطوح لاکی Physical انتخاب درست است ولی هزینه بیشتری دارد.", d: 2 },
+  { q: "scene.environment چه می‌دهد؟", a: "نور و بازتاب محیطی از یک تصویر/اتاق برای متریال‌های PBR", w: ["سایه", "مه", "پس‌زمینه ثابت"], e: "فلزات و سطوح براق بدون environment خاکستری و مرده به نظر می‌رسند.", d: 2 },
+  { q: "PMREMGenerator چه می‌کند؟", a: "HDRI/صحنه را برای استفاده PBR پیش‌پردازش می‌کند", w: ["فشرده‌سازی مدل", "کامپایل شیدر", "ساخت ذرات"], e: "خروجی آن texture محیطی با پیش‌فیلتر است که بازتاب‌های واقعی می‌دهد.", d: 3 },
+  { q: "چرا setPixelRatio را معمولاً به ۲ محدود می‌کنند؟", a: "چون DPR بالا GPU را از پا درمی‌آورد", w: ["چون مرورگر اجازه بیشتر نمی‌دهد", "برای کمتر شدن حافظه CPU", "چون کیفیت بالاتر الزامی است"], e: "روی گوشی‌های با DPR ۳-۴، رندر بدون محدودیت یعنی ۹ تا ۱۶ برابر پیکسل.", d: 2 },
+  { q: "کدام گزینه رفتار پیش‌فرض renderer برای رنگ خروجی است؟", a: "خروجی در فضای رنگ sRGB (از r152 به بعد)", w: ["خطی بدون تبدیل", "CMYK", "بستگی به سیستم‌عامل"], e: "از نسخه‌های جدید Three.js خروجی به‌طور پیش‌فرض sRGB است و تکسچرهای رنگی هم باید همین colorSpace را داشته باشند.", d: 3 },
+];
+
+function conceptualQuestions() {
+  return CONCEPTUAL.map((c) => makeMCQ({
+    topic: "مفاهیم Three.js",
+    difficulty: c.d,
+    question: c.q,
+    code: "",
+    correct: c.a,
+    wrongs: c.w,
+    explanation: c.e,
+  }));
+}
+
+/* ================= assemble ================= */
+const target = {
+  "بردارها (Vector3)": 200,
+  "MathUtils": 120,
+  "کواترنیون": 90,
+  "رنگ‌ها (Color)": 120,
+  "هندسه‌ها": 110,
+  "ماتریس‌ها": 60,
+  "سلسله‌مراتب": 60,
+  "جاوااسکریپت": 180,
+  "مفاهیم Three.js": 0, // filled with 60 conceptual
+};
+
+const all = [
+  ...vectorQuestions(target["بردارها (Vector3)"]),
+  ...mathQuestions(target["MathUtils"]),
+  ...quaternionQuestions(target["کواترنیون"]),
+  ...colorQuestions(target["رنگ‌ها (Color)"]),
+  ...geometryQuestions(target["هندسه‌ها"]),
+  ...matrixQuestions(target["ماتریس‌ها"]),
+  ...objectQuestions(target["سلسله‌مراتب"]),
+  ...jsQuestions(target["جاوااسکریپت"]),
+  ...conceptualQuestions(),
+];
+
+// pad/trim to exactly 1000
+let questions = [...all];
+const EXTRA_TARGET = 1000;
+if (questions.length < EXTRA_TARGET) {
+  // generate more vector + js to fill the gap
+  const need = EXTRA_TARGET - questions.length;
+  const moreVec = vectorQuestions(Math.ceil(need * 0.6));
+  const moreJs = jsQuestions(need - moreVec.length);
+  questions.push(...moreVec, ...moreJs);
+}
+questions = questions.slice(0, EXTRA_TARGET);
+
+questions.forEach((q, i) => (q.id = i + 1));
+
+// sanity check: all answers valid, 4 unique options
+let errors = 0;
+for (const q of questions) {
+  if (q.options.length !== 4 || new Set(q.options).size !== 4) { errors++; console.error("bad options:", q.id, q.options); }
+  if (q.answer < 0 || q.answer > 3) { errors++; console.error("bad answer:", q.id); }
+}
+
+const byTopic = {};
+for (const q of questions) byTopic[q.topic] = (byTopic[q.topic] || 0) + 1;
+
+const out = {
+  total: questions.length,
+  byTopic,
+  questions,
+};
+
+mkdirSync(new URL("../public/data", import.meta.url), { recursive: true });
+writeFileSync(new URL("../public/data/quizzes.json", import.meta.url), JSON.stringify(out));
+console.log("OK — questions:", questions.length, "| validation errors:", errors);
+console.log("byTopic:", byTopic);
