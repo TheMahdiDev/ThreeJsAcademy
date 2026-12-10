@@ -3,9 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/generate-exercises.mjs && node scripts/generate-quizzes.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/generate-exercises.mjs && node scripts/generate-quizzes.mjs",
     "build": "next build",
     "start": "next start",
+    "data:generate": "node scripts/generate-exercises.mjs && node scripts/generate-quizzes.mjs",
     "lint": "eslint"
   },
   "dependencies": {
